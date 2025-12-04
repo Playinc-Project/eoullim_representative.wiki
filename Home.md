@@ -230,26 +230,77 @@ npm start
 <h3>4-2. Backend 테스트</h3>
 <pre><code class="language-bash">cd backend
 
-# Postman 또는 curl로 API 테스트
-# 예시: 모든 게시글 조회
-curl http://localhost:8081/api/posts
+### **1. 브라우저 개발자 도구 Console 테스트**
+```javascript
+// 로그인 API 테스트
+fetch('http://localhost:8081/api/users/login', {
+  method: 'POST', 
+  headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({email: 'user1@example.com', password: 'user123'})
+}).then(r => r.json()).then(console.log).catch(console.error)
 
-# 또는 Spring Boot 내장 테스트 실행
-mvn test
-</code></pre>
-<h3>4-3. Postman Collection</h3>
-<pre><code>저장 위치: docs/postman-collection.json
+// 게시글 목록 조회 테스트
+fetch('http://localhost:8081/api/posts')
+  .then(r => r.json())
+  .then(console.log)
+  .catch(console.error)
+```
 
-포함 내용:
-- User API (로그인, 회원가입, 프로필)
-- Post API (CRUD)
-- Comment API (CRUD)
-- Message API (CRUD)
+### **2. 프론트엔드 통합 테스트**
+- React 앱을 통한 실제 사용자 시나리오 테스트
+- 로그인 → 게시글 작성 → 댓글 작성 → 좋아요 등
+- 브라우저 Network 탭에서 API 요청/응답 모니터링
 
-사용법:
-1. Postman 열기
-2. Import → 파일 선택
-3. 각 요청 실행해서 API 테스트
+### **3. VS Code 백엔드 콘솔 로그 모니터링**
+```java
+System.out.println("📋 게시글 목록 요청 처리 시작");
+System.out.println("✅ 게시글 목록 응답 완료: " + posts.size() + "개");
+System.out.println("❌ 게시글 목록 조회 실패: " + e.getMessage());
+```
+
+### **4. H2 데이터베이스 Console 직접 접근**
+- URL: `http://localhost:8081/h2-console`
+- JDBC URL: `jdbc:h2:mem:eoullim`
+- SQL 쿼리로 데이터 직접 확인:
+```sql
+SELECT * FROM USERS;
+SELECT * FROM POSTS;
+SELECT * FROM COMMENTS;
+```
+
+### **5. Spring Boot 로깅 시스템**
+- 애플리케이션 시작 로그 확인
+- API 요청/응답 로그 모니터링
+- 에러 로그 추적
+
+### **6. 실제 기능별 End-to-End 테스트**
+- ✅ 회원가입/로그인 기능
+- ✅ 게시글 CRUD
+- ✅ 댓글 CRUD  
+- ✅ 좋아요 기능
+- ✅ 쪽지 기능
+
+## 📝 **문서화 내용**
+
+```markdown
+## Backend 테스트 방법
+
+### 1. 개발자 도구 Console 테스트
+- 브라우저 F12 → Console에서 fetch API 직접 호출
+- 각 API 엔드포인트별 요청/응답 확인
+
+### 2. 프론트엔드 통합 테스트  
+- React 앱을 통한 실제 사용자 플로우 테스트
+- Network 탭에서 API 통신 모니터링
+
+### 3. H2 Database Console
+- URL: http://localhost:8081/h2-console
+- 실시간 데이터베이스 상태 확인
+
+### 4. Spring Boot 로깅
+- VS Code 터미널에서 실시간 API 로그 모니터링
+- 요청 처리 과정 및 에러 추적
+```
 </code></pre>
 <hr>
 <h2>🐛 자주 묻는 질문 (FAQ)</h2>
