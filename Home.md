@@ -81,7 +81,7 @@ mvn spring-boot:run
 # 또는
 java -jar target/eoullim-backend-0.0.1-SNAPSHOT.jar
 
-# 결과: http://localhost:8080 에서 실행됨
+# 결과: http://localhost:8081 에서 실행됨
 </code></pre>
 <p><strong>3️⃣ Frontend 실행</strong></p>
 <pre><code class="language-bash">cd frontend
@@ -92,11 +92,11 @@ npm install
 # 2. 개발 서버 실행
 npm start
 
-# 결과: http://localhost:3000 에서 실행됨
+# 결과: http://localhost:3001 에서 실행됨
 </code></pre>
 <p><strong>4️⃣ 확인</strong></p>
-<pre><code>Frontend: http://localhost:3000
-Backend:  http://localhost:8080/api
+<pre><code>Frontend: http://localhost:3001
+Backend:  http://localhost:8081/api
 Database: localhost:3306 (MySQL)
 
 ✅ 모두 정상이면 로컬 개발 준비 완료!
@@ -232,7 +232,7 @@ npm start
 
 # Postman 또는 curl로 API 테스트
 # 예시: 모든 게시글 조회
-curl http://localhost:8080/api/posts
+curl http://localhost:8081/api/posts
 
 # 또는 Spring Boot 내장 테스트 실행
 mvn test
@@ -272,16 +272,16 @@ spring.datasource.password=your_password
 mvn clean install
 
 # 5. 포트 충돌 확인
-# 8080 포트가 이미 사용 중이면 변경:
+# 8081 포트가 이미 사용 중이면 변경:
 server.port=8081  # application.properties에 추가
 </code></pre>
 <h3>Q2: Frontend에서 Backend API 호출이 안 돼요</h3>
 <p><strong>A:</strong></p>
 <pre><code class="language-javascript">// frontend/src/services/api.js 확인
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8081/api';
 
 // .env 파일 설정
-REACT_APP_API_URL=http://localhost:8080/api
+REACT_APP_API_URL=http://localhost:8081/api
 
 // CORS 설정 (Backend - application.properties)
 server.servlet.context-path=/api
@@ -506,7 +506,7 @@ mvn spring-boot:run
 # 또는
 java -jar target/eoullim-backend-0.0.1-SNAPSHOT.jar
 
-# 결과: http://localhost:8080 에서 실행됨
+# 결과: http://localhost:8081 에서 실행됨
 ```
 
 **3️⃣ Frontend 실행**
@@ -520,14 +520,14 @@ npm install
 # 2. 개발 서버 실행
 npm start
 
-# 결과: http://localhost:3000 에서 실행됨
+# 결과: http://localhost:3001 에서 실행됨
 ```
 
 **4️⃣ 확인**
 
 ```
-Frontend: http://localhost:3000
-Backend:  http://localhost:8080/api
+Frontend: http://localhost:3001
+Backend:  http://localhost:8081/api
 Database: localhost:3306 (MySQL)
 
 ✅ 모두 정상이면 로컬 개발 준비 완료!
@@ -682,7 +682,7 @@ cd backend
 
 # Postman 또는 curl로 API 테스트
 # 예시: 모든 게시글 조회
-curl http://localhost:8080/api/posts
+curl http://localhost:8081/api/posts
 
 # 또는 Spring Boot 내장 테스트 실행
 mvn test
@@ -731,7 +731,7 @@ spring.datasource.password=your_password
 mvn clean install
 
 # 5. 포트 충돌 확인
-# 8080 포트가 이미 사용 중이면 변경:
+# 8081 포트가 이미 사용 중이면 변경:
 server.port=8081  # application.properties에 추가
 ```
 
@@ -741,10 +741,10 @@ server.port=8081  # application.properties에 추가
 
 ```javascript
 // frontend/src/services/api.js 확인
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8081/api';
 
 // .env 파일 설정
-REACT_APP_API_URL=http://localhost:8080/api
+REACT_APP_API_URL=http://localhost:8081/api
 
 // CORS 설정 (Backend - application.properties)
 server.servlet.context-path=/api
