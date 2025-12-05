@@ -422,7 +422,7 @@ STEP 20: 모니터링 & 최적화
 
 ```
 1. 특정 버그 해결: GitHub Issues 생성
-2. 기술 논의: Slack/Discord #eoullim-dev
+2. 기술 논의: SDiscord #eoullim-dev
 3. 코드 리뷰: Pull Request 생성
 4. 배포 관련: STEP 16-20 가이드 참고
 ```
