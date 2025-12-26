@@ -1,704 +1,322 @@
 # 어울림 (Eoullim) - Diagrams 가이드
 
-## 📊 4. Diagrams - 자동 생성된 다이어그램 모음
+**최종 업데이트**: 2025-12-27  
+**버전**: MVP v1.1 (NestJS)
 
-**최종 업데이트**: 2025-12-04  
-**버전**: MVP v1.0
+---
+
+## 작업 단계
+
+1. 시스템 아키텍처 다이어그램(텍스트) 및 간단 설명 작성  
+2. 데이터 흐름 다이어그램: 게시글 Create/Read, 댓글 흐름 작성  
+3. 사용자 플로우: 회원가입 → 로그인 → 게시글 작성  
+4. ER 다이어그램(엔티티 관계 요약) 작성  
+5. 배포 흐름도: CI → 이미지 → EC2 실행  
+6. 다이어그램 기호 및 읽는 법 제공
 
 ---
 
 ## 🎯 다이어그램 개요
 
-이 문서는 시스템의 주요 흐름과 구조를 시각화한 다이어그램들을 포함합니다.
+이 문서는 시스템 구조와 주요 흐름을 텍스트 다이어그램으로 제공하여 코드/운영팀이 빠르게 아키텍처를 이해하도록 돕습니다.
 
 ```
 1. 시스템 아키텍처 다이어그램
-2. 데이터 흐름 다이어그램
-3. 사용자 상호작용 플로우
-4. 데이터베이스 ER 다이어그램
-5. 배포 아키텍처
+2. 데이터 흐름 다이어그램 (Create/Read/Comment)
+3. 사용자 플로우 (SignUp → Login → Create Post)
+4. ER 다이어그램
+5. 배포 흐름 (CI → Image → EC2)
+6. 읽는 법 / 기호 설명
 ```
 
 ---
 
-## 1️⃣ 시스템 아키텍처 다이어그램
+## 1️⃣ 시스템 아키텍처 다이어그램 (텍스트 + 설명)
 
-### 1-1. 전체 시스템 구조
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           사용자 (인터넷)                            │
-└────────────────────────────────┬────────────────────────────────────┘
-                                 │
-        ┌────────────────────────┴────────────────────┐
-        │                                             │
-        ▼                                             ▼
-    ┌─────────────────┐                      ┌──────────────────┐
-    │  Frontend (React)                       │  AWS Route 53    │
-    │  localhost:3000 │                       │  (DNS)           │
-    │                 │                       │  eoullim.com     │
-    │ - Components    │                       └────────┬─────────┘
-    │ - Pages        │                                 │
-    │ - Services      │                                 ▼
-    └────────┬────────┘                      ┌──────────────────┐
-             │                                │  CloudFront      │
-             │ (HTTP/HTTPS)                   │  (CDN)           │
-             │ Axios                          │  Global          │
-             │                                └────────┬─────────┘
-             │                                        │
-             │                  ┌─────────────────────┴─────────────┐
-             │                  │                                   │
-             │              ┌───▼─────┐                    ┌────────▼────┐
-             │              │ S3      │                    │ API Gateway │
-             │              │ Static  │                    │ REST API    │
-             │              │ Files   │                    └────────┬────┘
-             │              └─────────┘                             │
-             │                                                      │
-             │                        ┌─────────────────────────────┘
-             │                        │
-             ▼                        ▼
-        ┌─────────────────────────────────────────┐
-        │   AWS Application Load Balancer         │
-        │   (Distribution & Scaling)              │
-        └────────────────┬────────────────────────┘
-                         │
-        ┌────────────────┼────────────────┐
-        ▼                ▼                ▼
-    ┌────────┐      ┌────────┐      ┌────────┐
-    │ECS Task│      │ECS Task│      │ECS Task│
-    │Spring  │      │Spring  │      │Spring  │
-    │Port    │      │Port    │      │Port    │
-    │8080-1  │      │8080-2  │      │8080-3  │
-    └─┬──────┘      └─┬──────┘      └─┬──────┘
-      │               │               │
-      └───────────────┴───────────────┘
-                │
-                ▼
-        ┌──────────────────────┐
-        │  AWS RDS MySQL       │
-        │  Managed Database    │
-        │  Multi-AZ            │
-        │  Auto Backup         │
-        └──────────────────────┘
-```
-
-### 1-2. 계층별 아키텍처
+### 전체 시스템 구조
 
 ```
-┌──────────────────────────────────────────────────────────────────┐
-│  Presentation Layer (사용자 인터페이스)                          │
-│  ┌────────────────────────────────────────────────────────────┐ │
-│  │ React Components                                           │ │
-│  │ - Splash, Login, Main, Board, PostDetail, Message, Profile│ │
-│  └────────────────────────────────────────────────────────────┘ │
-├──────────────────────────────────────────────────────────────────┤
-│  API Layer (통신)                                              │
-│  ┌────────────────────────────────────────────────────────────┐ │
-│  │ Axios HTTP Client                                          │ │
-│  │ - auth.js, post.js, comment.js, message.js               │ │
-│  │ - Interceptors (요청 헤더, 응답 에러 처리)               │ │
-│  └────────────────────────────────────────────────────────────┘ │
-├──────────────────────────────────────────────────────────────────┤
-│  Backend REST API Layer                                         │
-│  ┌────────────────────────────────────────────────────────────┐ │
-│  │ Spring Boot REST Controllers                               │ │
-│  │ - @RestController, @GetMapping, @PostMapping, etc.        │ │
-│  └────────────────────────────────────────────────────────────┘ │
-├──────────────────────────────────────────────────────────────────┤
-│  Business Logic Layer                                          │
-│  ┌────────────────────────────────────────────────────────────┐ │
-│  │ Spring Services (@Service)                                 │ │
-│  │ - 비즈니스 로직, 트랜잭션, 유효성 검사                   │ │
-│  └────────────────────────────────────────────────────────────┘ │
-├──────────────────────────────────────────────────────────────────┤
-│  Data Access Layer                                             │
-│  ┌────────────────────────────────────────────────────────────┐ │
-│  │ Spring Data JPA Repositories                               │ │
-│  │ - 자동 CRUD 메서드, 커스텀 쿼리                          │ │
-│  └────────────────────────────────────────────────────────────┘ │
-├──────────────────────────────────────────────────────────────────┤
-│  Database Layer                                                │
-│  ┌────────────────────────────────────────────────────────────┐ │
-│  │ MySQL 8.0                                                  │ │
-│  │ - users, posts, comments, messages 테이블                │ │
-│  └────────────────────────────────────────────────────────────┘ │
-└──────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│                       사용자 (브라우저 / 모바일)             │
+└──────────────────────────────┬───────────────────────────────┘
+                               │
+           ┌───────────────────┴───────────────────┐
+           ▼                                       ▼
+     ┌──────────────┐                       ┌───────────────┐
+     │ Frontend     │                       │ CDN / DNS     │
+     │ (React SPA)  │                       │ (CloudFront,   │
+     │ static files │                       │  Route53)      │
+     └──────────────┘                       └──────┬────────┘
+               │                                     │
+               │ HTTP(S)                              ▼
+               │                             ┌────────────────┐
+               ▼                             │ Edge Cache / S3 │
+       ┌────────────────┐                    └────────────────┘
+       │ Reverse Proxy   │
+       │ (NGINX / ALB)   │
+       └──────┬──────────┘
+              │
+   ┌──────────┼──────────┬──────────┐
+   ▼          ▼          ▼          ▼
+┌─────┐   ┌─────┐    ┌─────┐    ┌────────┐
+│API  │   │API  │    │Worker│   │Metrics │
+│(Nest│   │(Nest│    │/Jobs  │   │/Logging│
+│  JS) │   │  JS)│    │(Bull) │   │Exporter│
+└─────┘   └─────┘    └─────┘    └────────┘
+   │           │           │
+   └───────────┴───────────┘
+              │
+              ▼
+       ┌────────────────┐
+       │   AWS RDS MySQL │
+       └────────────────┘
+              │
+              ▼
+         (Optional) Redis (Cache / Session)
 ```
+
+설명:
+- Frontend는 CDN(S3+CloudFront)에서 제공되는 React SPA이며, 모든 API 요청은 `/api/*` (NestJS)로 향합니다.  
+- Reverse proxy (NGINX 또는 ALB)는 TLS 종료, 정적 라우팅, 로드밸런싱을 담당합니다.  
+- Backend는 Docker로 패키징되어 EC2/ECS에서 실행 가능. DB는 AWS RDS MySQL, 캐시는 Redis 권장.
 
 ---
 
 ## 2️⃣ 데이터 흐름 다이어그램
 
-### 2-1. 게시글 생성 (Create) 흐름
+### 2-1. 게시글 생성(Create Post) 흐름
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│  1. WritePage (사용자 입력)                                      │
-│     ├─ 제목: "새로운 게시글"                                    │
-│     ├─ 내용: "내용입니다"                                       │
-│     └─ [게시] 버튼 클릭                                        │
-└──────────────────────┬──────────────────────────────────────────┘
-                       │
-                       ▼
-         ┌─────────────────────────────────┐
-         │ 2. api.js (postAPI.create)      │
-         │    POST /api/posts              │
-         │    Body: {                      │
-         │      title: "새로운 게시글",    │
-         │      content: "내용입니다",     │
-         │      userId: 1                  │
-         │    }                            │
-         └──────────┬──────────────────────┘
-                    │ HTTP POST
-                    ▼
-         ┌──────────────────────────────────────┐
-         │ 3. PostController                    │
-         │    @PostMapping("/posts")            │
-         │    createPost() 메서드 호출         │
-         └──────────┬───────────────────────────┘
-                    │
-                    ▼
-         ┌──────────────────────────────────────┐
-         │ 4. PostService (@Transactional)      │
-         │    createPost() 로직:                │
-         │    ├─ Post 객체 생성                 │
-         │    ├─ 값 설정                       │
-         │    └─ postRepository.save()          │
-         └──────────┬───────────────────────────┘
-                    │
-                    ▼
-         ┌──────────────────────────────────────┐
-         │ 5. PostRepository (JPA)              │
-         │    save() 메서드 자동 생성          │
-         │    ├─ INSERT 쿼리 자동 생성         │
-         │    └─ 생성된 Post 객체 반환         │
-         └──────────┬───────────────────────────┘
-                    │ SQL
-                    ▼
-         ┌──────────────────────────────────────┐
-         │ 6. MySQL Database                    │
-         │    INSERT INTO posts (               │
-         │      title, content, user_id,        │
-         │      created_at, ...                 │
-         │    ) VALUES (...)                    │
-         │    ↓ (자동 ID 생성)                 │
-         │    Post ID: 5 생성                   │
-         └──────────┬───────────────────────────┘
-                    │
-                    ▼ ResponseEntity (201 Created)
-         ┌──────────────────────────────────────┐
-         │ 7. PostController (응답)             │
-         │    HTTP 201 Created                  │
-         │    Body: {                           │
-         │      id: 5,                          │
-         │      title: "새로운 게시글",        │
-         │      content: "내용입니다",         │
-         │      userId: 1,                      │
-         │      createdAt: ...                  │
-         │    }                                 │
-         └──────────┬───────────────────────────┘
-                    │
-                    ▼ JSON 응답
-         ┌──────────────────────────────────────┐
-         │ 8. Frontend (Main.jsx)               │
-         │    ├─ 응답 받음                     │
-         │    ├─ 새 게시글 추가                │
-         │    ├─ UI 업데이트                   │
-         │    └─ 목록에 최상단 표시           │
-         └──────────────────────────────────────┘
+User (WritePage)
+  │
+  ▼
+1) Frontend: postAPI.create({ userId, title, content })
+  - Axios POST /api/posts  (Authorization: Bearer {token})
+  │
+  ▼
+2) Reverse Proxy → NestJS `PostsController.createPost(@Body() PostRequestDTO)`
+  │
+  ▼
+3) `PostsService.createPost(userId, dto)`
+  - 사용자 존재 확인
+  - DTO 검증 (ValidationPipe)
+  - 트랜잭션 시작
+  - postRepository.save(postEntity)
+  │
+  ▼ SQL INSERT
+4) MySQL: INSERT INTO posts (...)
+  │
+  ▼
+5) Response 201 { success, code:201, message, data: { id, ... } }
+  │
+  ▼
+6) Frontend: UI 업데이트 / 목록 재요청
 ```
 
-### 2-2. 게시글 조회 (Read) 흐름
+핵심 포인트:
+- 인증: 요청은 토큰으로 보호; 서비스 레벨에서 작성자(userId) 일치 여부 확인 권장.
+- 트랜잭션: post 생성 및 post 관련 메타 업데이트(댓글 카운트 등)가 있다면 트랜잭션 경계에서 처리.
+
+### 2-2. 게시글 조회(Read) 흐름
 
 ```
-사용자 액션                Frontend              Backend              Database
-    │                       │                      │                    │
-    ├─[메인 페이지 접속]──→│                      │                    │
-    │                       │                      │                    │
-    │                       ├─[useEffect() 호출]──│                    │
-    │                       │   postAPI.getAll()  │                    │
-    │                       │                      │                    │
-    │                       ├──────[GET /posts]───→│                    │
-    │                       │                      │                    │
-    │                       │                      ├─[PostController]──│
-    │                       │                      │  getAllPosts()    │
-    │                       │                      │                    │
-    │                       │                      ├─[PostService]────│
-    │                       │                      │  getAll()        │
-    │                       │                      │                    │
-    │                       │                      ├─[PostRepository]─→│
-    │                       │                      │  findAll()        │
-    │                       │                      │                    │
-    │                       │                      │                 ┌──┘
-    │                       │                      │ SELECT * FROM  │
-    │                       │                      │ posts          │
-    │                       │                      │                │
-    │                       │                      │←────List[Post]─┘
-    │                       │                      │                  
-    │                       │←─[200 OK + JSON]────│
-    │                       │                      │
-    │                       ├─[setState(posts)]──│
-    │                       │                      │
-    │                       ├─[.map() 렌더링]────│
-    │                       │                      │
-    ├─[게시글 카드 표시]────│                      │
-    │ (제목, 내용, 작성자, 시간)                  │
-    │
+User (Main Page)
+  │
+  ▼
+1) Frontend: postAPI.getAll() → GET /api/posts?page=X&size=Y
+  │
+  ▼
+2) NestJS `PostsController.getAllPosts()` → `PostsService.getAllPosts()`
+  - 캐시 확인 (Redis)
+  - 없으면 DB 조회 (pagination, indices)
+  │
+  ▼ SQL SELECT
+3) MySQL: SELECT ... FROM posts ORDER BY createdAt DESC LIMIT, OFFSET
+  │
+  ▼
+4) Response 200 { success, data: { items: [...], meta: { total, page } } }
+  │
+  ▼
+5) Frontend: render list
 ```
 
-### 2-3. 댓글 추가 (Create Comment) 흐름
+최적화 포인트:
+- 대량 데이터는 cursor-based pagination 고려, 캐싱 및 DTO 필드 축소로 네트워크 비용 절감.
+
+### 2-3. 댓글 흐름 (Create Comment)
 
 ```
-┌────────────────────────────────────────────────────────────────┐
-│  PostDetailPage (사용자 댓글 입력)                             │
-│  - 댓글 입력창에 텍스트 입력                                   │
-│  - [댓글 작성] 버튼 클릭                                      │
-└─────────────────────┬──────────────────────────────────────────┘
-                      │
-                      ▼
-      ┌───────────────────────────────────────┐
-      │ commentAPI.create(postId, userId,    │
-      │                   commentContent)    │
-      │ POST /api/comments                   │
-      └──────────────┬────────────────────────┘
-                     │
-                     ▼
-      ┌───────────────────────────────────────┐
-      │ CommentController.create()            │
-      │ @PostMapping("/comments")             │
-      └──────────────┬────────────────────────┘
-                     │
-                     ▼
-      ┌───────────────────────────────────────┐
-      │ CommentService.createComment()        │
-      │ @Transactional                        │
-      │ - 댓글 객체 생성                      │
-      │ - repository.save()                   │
-      └──────────────┬────────────────────────┘
-                     │
-                     ▼
-      ┌───────────────────────────────────────┐
-      │ MySQL                                 │
-      │ INSERT INTO comments (...)            │
-      │ 댓글 ID: 15 생성                      │
-      └──────────────┬────────────────────────┘
-                     │
-                     ▼ 201 Created
-      ┌───────────────────────────────────────┐
-      │ Frontend                              │
-      │ - 댓글 목록에 새 댓글 추가            │
-      │ - UI 업데이트                         │
-      │ - 입력창 초기화                       │
-      └───────────────────────────────────────┘
+User (PostDetailPage)
+  │
+  ▼
+1) Frontend: commentAPI.create(postId, userId, content) → POST /api/comments
+  │
+  ▼
+2) NestJS `CommentsController.createComment({ postId, userId, content })`
+  │
+  ▼
+3) `CommentsService.createComment(postId, userId, content)`
+  - post 존재 확인
+  - user 존재 확인
+  - commentRepository.save(...)
+  - (optional) postsRepository.increment comment count (transaction)
+  │
+  ▼ SQL INSERT
+4) MySQL: INSERT INTO comments(...)
+  │
+  ▼
+5) Response 201 -> Frontend updates comment list (or refetch)
 ```
+
+주의:
+- 프론트와 백엔드의 POST body/params 계약 일치 확인 필요 (현재 NestJS는 `POST /api/comments` body: {postId,userId,content} 지원).
 
 ---
 
-## 3️⃣ 사용자 상호작용 플로우
-
-### 3-1. 회원가입 → 로그인 → 게시글 작성 플로우
+## 3️⃣ 사용자 플로우 (회원가입 → 로그인 → 게시글 작성)
 
 ```
-┌─────────────────────────────────────┐
-│ 1. Splash Page (로딩)                │
-│    3초 후 Login 페이지로 이동        │
-└────────────────┬────────────────────┘
-                 │
-                 ▼
-        ┌────────────────────────────┐
-        │ 2. Login Page              │
-        │  ┌──────────────────────┐  │
-        │  │ 계정이 있나요?       │  │
-        │  │ [회원가입] 링크      │  │
-        │  └──────────────────────┘  │
-        └────────────┬───────────────┘
-                     │
-                     ▼ [회원가입] 클릭
-        ┌────────────────────────────┐
-        │ 3. Signup Page             │
-        │ ├─ 이메일 입력             │
-        │ ├─ 비밀번호 입력           │
-        │ ├─ 이름 입력               │
-        │ └─ [가입] 버튼             │
-        └────────────┬───────────────┘
-                     │
-                     ▼ API: authAPI.signup()
-        ┌────────────────────────────┐
-        │ Backend: 회원가입 처리     │
-        │ ├─ 이메일 중복 확인        │
-        │ ├─ 비밀번호 해싱          │
-        │ └─ DB 저장                 │
-        └────────────┬───────────────┘
-                     │
-                     ▼ 201 Created
-        ┌────────────────────────────┐
-        │ 4. Login Page 돌아감       │
-        │    [로그인] 버튼 표시      │
-        └────────────┬───────────────┘
-                     │
-                     ▼ 이메일/비밀번호 입력
-        ┌────────────────────────────┐
-        │ API: authAPI.login()       │
-        │ POST /api/users/login      │
-        └────────────┬───────────────┘
-                     │
-                     ▼ 200 OK + Token
-        ┌────────────────────────────┐
-        │ Frontend                   │
-        │ ├─ Token 저장              │
-        │ ├─ 사용자 정보 저장        │
-        │ └─ Main 페이지로 이동      │
-        └────────────┬───────────────┘
-                     │
-                     ▼
-        ┌────────────────────────────┐
-        │ 5. Main Page               │
-        │ ├─ 게시글 목록 표시        │
-        │ └─ [+] FAB 버튼            │
-        └────────────┬───────────────┘
-                     │
-                     ▼ [+] 클릭
-        ┌────────────────────────────┐
-        │ 6. WritePage               │
-        │ ├─ 제목 입력               │
-        │ ├─ 내용 입력               │
-        │ └─ [게시] 버튼             │
-        └────────────┬───────────────┘
-                     │
-                     ▼ API: postAPI.create()
-        ┌────────────────────────────┐
-        │ Backend: 게시글 저장       │
-        │ → Database에 INSERT        │
-        └────────────┬───────────────┘
-                     │
-                     ▼ Main Page로 이동
-        ┌────────────────────────────┐
-        │ 7. Main Page               │
-        │ ├─ 게시글 목록 새로고침    │
-        │ ├─ 방금 작성한 게시글 표시 │
-        │ └─ 성공!                   │
-        └────────────────────────────┘
+1) Signup (Frontend)
+   - User fills email/password/username
+   - POST /api/users/signup (UserRequestDTO)
+   - Backend: UsersService.signup() -> hash password, save user
+   - Response 201
+
+2) Login
+   - POST /api/users/login (LoginRequestDTO)
+   - Backend: UsersService.login() -> verify pw, issue JWT (access [+ refresh])
+   - Response 200 { token, user }
+
+3) Create Post
+   - Frontend stores token (localStorage or secure cookie)
+   - POST /api/posts with Authorization header
+   - Backend validates JWT (AuthGuard), then create post
+   - Response 201 -> Frontend redirects to Main or PostDetail
 ```
+
+보안 권장:
+- Password hashing (bcrypt), refresh token은 HttpOnly cookie 권장, access token 짧은 수명.
 
 ---
 
-## 4️⃣ 데이터베이스 ER 다이어그램
-
-### 4-1. 테이블 관계도
+## 4️⃣ ER 다이어그램 (엔티티 관계 요약)
 
 ```
-┌──────────────────────┐
-│      users           │
-├──────────────────────┤
-│ PK  id               │
-│     email (UNIQUE)   │
-│     password         │
-│     username         │
-│     created_at       │
-│     updated_at       │
-└──────────┬───────────┘
-           │ 1
-           │
-      ┌────┴────┬─────────────┬──────────────┐
-      │ N       │ N           │ N            │
-      │         │             │              │
-      ▼         ▼             ▼              ▼
-  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
-  │  posts   │ │comments  │ │ messages │ │ messages │
-  ├──────────┤ ├──────────┤ ├──────────┤ ├──────────┤
-  │ PK  id   │ │ PK  id   │ │ PK  id   │ │ PK  id   │
-  │ FK user_ │ │ FK post_ │ │ FK send- │ │ FK recip│
-  │    id    │ │    id    │ │    er_id │ │ ient_id │
-  │    title │ │ FK user_ │ │ FK recip│ │ content │
-  │ content  │ │    id    │ │ ient_id │ │ is_read │
-  │view/like │ │content   │ │content  │ │created_ │
-  │ _count   │ │created_  │ │is_read  │ │ at      │
-  │created   │ │    at    │ │created_ │ └─────────┘
-  │ /updated │ │ updated_ │ │    at   │
-  └────┬─────┘ │    at    │ └─────────┘
-       │       └─────────┘
-       │ 1:N
-       │
-       └─── Comment의 post_id는
-           posts의 id 참조
+┌─────────────┐
+│   users     │
+├─────────────┤
+│ PK id       │
+│ email (U)   │
+│ password    │
+│ username    │
+│ profileImage│
+│ bio         │
+│ createdAt   │
+│ updatedAt   │
+└─────┬───────┘
+      │ 1:N
+      │
+  ┌───┴───────────┬─────────────┐
+  ▼               ▼             ▼
+┌──────┐       ┌──────┐     ┌─────────┐
+│ posts│       │comments│   │ messages│
+├──────┤       ├───────┤    ├─────────┤
+│ id   │       │ id    │    │ id      │
+│ user_id FK ->│ post_id FK->│ sender_id FK
+│ title│       │ user_id FK->│ recipient_id FK
+│ content│     │ content│     │ content
+│ view/like│   │ createdAt│   │ is_read
+│ createdAt│   │ updatedAt│   │ createdAt
+└────────┘    └────────┘    └─────────┘
 ```
 
-### 4-2. 정규화된 스키마
-
-```
-users (정규화 완료)
-├─ 1NF: 모든 컬럼이 원자값
-├─ 2NF: 모든 비키 속성이 전체 키에 함수 종속
-└─ 3NF: 비키 속성 간 함수 종속성 없음
-
-posts (정규화 완료)
-├─ user_id로 users 참조
-├─ 중복 데이터 없음
-└─ 댓글 수는 comments 테이블에서 COUNT
-
-comments (정규화 완료)
-├─ post_id로 posts 참조
-├─ user_id로 users 참조
-└─ 모든 컬럼 원자값
-
-messages (정규화 완료)
-├─ sender_id, recipient_id로 users 참조
-└─ 중복 데이터 없음
-```
+관계:
+- User 1:N Post  
+- Post 1:N Comment  
+- User 1:N Message (as sender), User 1:N Message (as recipient)
 
 ---
 
-## 5️⃣ 배포 아키텍처 (AWS)
+## 5️⃣ 배포 흐름도 (CI → 이미지 → EC2 실행)
 
-### 5-1. STEP 16-20 배포 구조
-
-```
-┌──────────────────────────────────────────────────────┐
-│          인터넷 (사용자)                              │
-└────────────────────┬─────────────────────────────────┘
-                     │
-                     ▼
-        ┌────────────────────────────┐
-        │  Route 53 (DNS)            │
-        │  eoullim.com 요청          │
-        └────────────┬───────────────┘
-                     │
-                     ▼
-        ┌────────────────────────────┐
-        │  CloudFront (CDN)          │
-        │  - 캐싱                    │
-        │  - HTTPS 암호화            │
-        │  - 전 세계 배포            │
-        └────┬───────────────────────┘
-             │
-    ┌────────┴───────────┐
-    │                    │
-    ▼                    ▼
-┌─────────────┐   ┌──────────────────┐
-│ S3 Bucket   │   │ API Gateway      │
-│(정적 파일)  │   │(REST API)        │
-│- React     │   └────────┬─────────┘
-│  Build     │            │
-└─────────────┘            ▼
-                ┌──────────────────────┐
-                │  ALB                 │
-                │  (로드 밸런서)       │
-                └────────┬─────────────┘
-                         │
-        ┌────────────────┼────────────────┐
-        ▼                ▼                ▼
-    ┌────────┐      ┌────────┐      ┌────────┐
-    │ECS Task│      │ECS Task│      │ECS Task│
-    │Spring  │      │Spring  │      │Spring  │
-    │Boot    │      │Boot    │      │Boot    │
-    │:8080   │      │:8080   │      │:8080   │
-    └────┬───┘      └────┬───┘      └────┬───┘
-         │                │                │
-         └────────────────┴────────────────┘
-                    │
-                    ▼
-        ┌──────────────────────┐
-        │  RDS MySQL           │
-        │  (다중 AZ)           │
-        │  - 자동 백업         │
-        │  - 자동 장애 조치    │
-        └──────────────────────┘
-
-┌──────────────────────────────────────────────────┐
-│            모니터링 & 로깅                        │
-├──────────────────────────────────────────────────┤
-│ CloudWatch                                       │
-│ - 실시간 로그 수집                              │
-│ - 대시보드 모니터링                             │
-│ - 알람 설정                                    │
-└──────────────────────────────────────────────────┘
-```
-
-### 5-2. CI/CD 파이프라인
+### 배포(단계 요약)
 
 ```
-┌─────────────────────────────────────────────────────┐
-│ Git Push (main 브랜치)                              │
-└──────────────────┬──────────────────────────────────┘
-                   │
-                   ▼
-        ┌───────────────────────────┐
-        │ GitHub Actions 트리거     │
-        │ .github/workflows/        │
-        │ deploy.yml 실행           │
-        └──────────────┬────────────┘
-                       │
-         ┌─────────────┼─────────────┐
-         ▼             ▼             ▼
-    ┌──────────┐ ┌──────────┐ ┌──────────┐
-    │Frontend  │ │Backend   │ │ Security │
-    │Build    │ │Build    │ │  Check  │
-    │npm run  │ │mvn clean│ │ (SonarQ)│
-    │build    │ │install  │ │         │
-    └────┬─────┘ └────┬─────┘ └────┬────┘
-         │            │            │
-         └────────────┼────────────┘
-                      │
-                      ▼
-            ┌──────────────────────┐
-            │ Docker 이미지 빌드   │
-            │ docker build -t      │
-            │ eoullim-backend      │
-            └──────────┬───────────┘
-                       │
-                       ▼
-            ┌──────────────────────┐
-            │ AWS ECR 푸시         │
-            │ docker push          │
-            └──────────┬───────────┘
-                       │
-                       ▼
-            ┌──────────────────────┐
-            │ ECS 서비스 업데이트  │
-            │ force-new-deployment │
-            └──────────┬───────────┘
-                       │
-                       ▼
-            ┌──────────────────────┐
-            │ 배포 완료!           │
-            │ 새 버전 실행         │
-            └──────────────────────┘
+1) 개발자가 `main` 브랜치에 Push
+   └─ PR → Merge → GitHub Actions 트리거
+
+2) GitHub Actions (.github/workflows/deploy.yml)
+   - Checkout
+   - Backend build (npm ci && npm run build)
+   - Frontend build (npm ci && npm run build)
+   - 테스트 & 보안 스캔
+   - Docker image build (backend-nestjs)
+   - docker push to registry (ECR / DockerHub)
+
+3) 대상 서버(EC2)에서 배포 방식 (예시)
+   - Option A (pull + docker-compose):
+     - SSH -> git pull or docker-compose pull
+     - docker-compose up -d
+   - Option B (ECS):
+     - Update ECS task definition with new image tag
+     - force-new-deployment
+
+4) Health check & monitoring
+   - ALB / NGINX health check endpoint `/api/health`
+   - CloudWatch / Prometheus 알람
 ```
+
+텍스트 다이어그램:
+
+```
+Git Push (main)
+  │
+  ▼
+GitHub Actions (Build & Test)
+  │
+  ├─ Build Backend -> Docker Image
+  ├─ Build Frontend -> Static bundle (S3/CloudFront)
+  └─ Push Images -> Registry (ECR/DockerHub)
+  │
+  ▼
+Deploy target (EC2 or ECS)
+  ├─ EC2: `docker-compose pull && docker-compose up -d`
+  └─ ECS: update service -> new task runs
+  │
+  ▼
+Health Check -> OK -> Traffic routed
+```
+
+권장:
+- CI에서 이미지에 immutable 태그(sha) 사용, 배포 시 태그로 롤백 가능하도록 구성.
+- 배포 전 Canary 또는 Blue-Green 전략 고려.
 
 ---
 
-## 6️⃣ 추가 다이어그램
-
-### 6-1. 로그인 인증 플로우
+## 6️⃣ 읽는 법 / 기호 설명
 
 ```
-사용자 입력 (이메일/비밀번호)
-         │
-         ▼
-    Frontend Login
-    (Axios POST)
-         │
-         ▼
-    Backend Controller
-    /users/login 엔드포인트
-         │
-         ▼
-    Service Layer
-    ├─ 이메일로 사용자 조회
-    ├─ 비밀번호 검증
-    └─ 일치하면 토큰 생성
-         │
-         ▼ Response (200 OK + Token)
-    Frontend
-    ├─ Token 저장 (localStorage)
-    ├─ 사용자 정보 저장
-    └─ Main Page로 이동
-         │
-         ▼ 이후 모든 요청
-    Authorization Header에
-    Bearer Token 포함
-```
-
-### 6-2. API 요청/응답 사이클
-
-```
-┌─────────────────────────────────────┐
-│ Frontend (Request)                  │
-│ {                                   │
-│   "method": "POST",                 │
-│   "url": "/api/posts",              │
-│   "headers": {                       │
-│     "Authorization": "Bearer ...",   │
-│     "Content-Type": "application/..  │
-│   },                                 │
-│   "body": {                          │
-│     "title": "...",                  │
-│     "content": "..."                 │
-│   }                                  │
-│ }                                   │
-└──────────────┬──────────────────────┘
-               │ HTTP POST
-               ▼
-┌─────────────────────────────────────┐
-│ Backend (Processing)                │
-│ ├─ 토큰 검증                        │
-│ ├─ Controller 라우팅               │
-│ ├─ Service 로직 실행               │
-│ ├─ Repository 저장                 │
-│ └─ DTO로 변환                      │
-└──────────────┬──────────────────────┘
-               │
-               ▼
-┌─────────────────────────────────────┐
-│ Frontend (Response)                 │
-│ {                                   │
-│   "status": 201,                    │
-│   "data": {                         │
-│     "id": 5,                        │
-│     "title": "...",                 │
-│     "content": "...",               │
-│     "createdAt": "2025-12-04..."    │
-│   },                                │
-│   "message": "생성 성공"            │
-│ }                                   │
-└──────────────┬──────────────────────┘
-               │
-               ▼
-        UI 업데이트
-        목록에 새 게시글 표시
-```
-
----
-
-## ✅ 다이어그램 해석 가이드
-
-### 다이어그램 기호 설명
-
-```
-┌──────┐
-│ Box  │  = 시스템 컴포넌트
-└──────┘
-
-  ↓ / →   = 데이터 흐름 또는 요청
-
-  1:N     = 1 vs N (관계)
+┌──────┐  = 시스템 컴포넌트 (서버, DB, 서비스)
+  ↓ / →   = 데이터 흐름 / 요청
+  1:N     = 일대다 관계
   FK      = Foreign Key (외래키)
   PK      = Primary Key (기본키)
-
-[ ]     = 사용자 액션
-└─ ...  = 상세 항목
+[ ]      = 사용자 액션
+( )      = 주석 / 상세설명
 ```
 
-### 흐름도 읽기 팁
-
-```
-1. 상단에서 시작해서 하단으로 읽기
-2. 각 화살표(↓, →)는 다음 단계를 나타냄
-3. 분기(┌─┐)는 병렬 처리를 나타냄
-4. 들여쓰기는 계층 관계를 나타냄
-```
+읽기 팁:
+1. 상단 ↘ 하단 방향으로 흐름을 따라 읽으세요.  
+2. 화살표는 실제 네트워크/데이터 흐름(요청 → 처리 → 응답)을 의미합니다.  
+3. 병렬 블록은 동시 처리 가능한 컴포넌트를 나타냅니다.  
+4. 배포 흐름은 코드 변경 → 이미지 생성 → 레지스트리 푸시 → 실행 순서로 읽습니다.
 
 ---
 
-## 📊 성능 메트릭스
+## 성능 & 운영 메트릭(요약 권장값)
 
-### 응답 시간 목표
-
-```
-API 응답 시간:
-└─ GET /posts          < 200ms
-└─ POST /posts         < 500ms
-└─ GET /posts/:id      < 150ms
-└─ POST /comments      < 300ms
-
-Frontend 렌더링:
-└─ 초기 로드           < 3초
-└─ 페이지 전환         < 1초
-└─ 게시글 목록 렌더링   < 500ms
-```
+- API 응답 목표: GET /posts < 200ms, POST /posts < 500ms  
+- Health endpoint: `/api/health` (200 OK)  
+- 모니터링: 요청률, 에러율, 응답시간, DB 커넥션 사용량, Redis 히트율
 
 ---
-
-**문서 완료!**
-
-이 4가지 위키 문서(Overview, Architecture, Modules, Diagrams)가 협업자가 코드를 이해하고 리뷰하기 위해 필요한 모든 정보를 담고 있습니다.
