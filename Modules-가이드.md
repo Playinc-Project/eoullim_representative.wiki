@@ -1,814 +1,206 @@
 # 어울림 (Eoullim) - Modules 가이드
 
-## 📦 3. Modules - 주요 모듈별 상세 문서
-
-**최종 업데이트**: 2025-12-04  
-**버전**: MVP v1.0
+**최종 업데이트**: 2025-12-27  
+**버전**: MVP v1.1 (NestJS)
 
 ---
 
 ## 🎯 모듈 개요
 
-어울림은 크게 4가지 주요 모듈로 구성되어 있습니다:
-
-```
-1. Frontend Module (React)
-2. Backend Module (Spring Boot)
-3. Database Module (MySQL)
-4. DevOps Module (Docker, GitHub Actions)
-```
+- **목적**: 프론트엔드(React)와 백엔드(NestJS) 사이의 모듈별 계약과 구현 위치를 명확히 하고, DB/배포 관련 핵심 정보를 제공한다.
+- **주요 모듈**: Frontend, Backend (NestJS: Users, Posts, Comments, Messages), Database, DevOps
 
 ---
 
 ## 📱 1. Frontend Module (React)
 
-### 1-1. 프로젝트 구조
-
-```
-frontend/
-├── public/
-│   ├── index.html
-│   ├── favicon.ico
-│   └── manifest.json
-│
-├── src/
-│   ├── components/                 # 재사용 가능한 컴포넌트
-│   │   ├── Auth/
-│   │   │   ├── Login.jsx          # 로그인
-│   │   │   ├── Signup.jsx         # 회원가입
-│   │   │   ├── Auth.css           # 인증 스타일
-│   │   │   └── index.js
-│   │   │
-│   │   └── Common/
-│   │       ├── Header.jsx          # 헤더
-│   │       ├── Footer.jsx          # 푸터
-│   │       └── Navigation.jsx      # 네비게이션
-│   │
-│   ├── pages/                      # 라우트별 페이지 컴포넌트
-│   │   ├── Splash/
-│   │   │   ├── Splash.jsx
-│   │   │   └── Splash.css
-│   │   │
-│   │   ├── Main/
-│   │   │   ├── Main.jsx            # 공지사항 메인
-│   │   │   └── Main.css
-│   │   │
-│   │   ├── Board/
-│   │   │   ├── BoardPage.jsx       # 게시판
-│   │   │   ├── BoardPage.css
-│   │   │   └── WritePage.jsx       # 게시글 작성
-│   │   │
-│   │   ├── Post/
-│   │   │   ├── PostDetailPage.jsx  # 게시글 상세
-│   │   │   └── PostDetailPage.css
-│   │   │
-│   │   ├── Message/
-│   │   │   ├── MessagePage.jsx     # 쪽지함
-│   │   │   └── MessagePage.css
-│   │   │
-│   │   └── Profile/
-│   │       ├── ProfilePage.jsx     # 프로필
-│   │       └── ProfilePage.css
-│   │
-│   ├── services/                   # API 및 유틸리티 서비스
-│   │   ├── api.js                  # ★ REST API 호출 (핵심!)
-│   │   └── storage.js              # localStorage 관리
-│   │
-│   ├── App.js                      # 라우팅 설정
-│   ├── App.css                     # 전역 스타일
-│   ├── index.js                    # 진입점
-│   └── index.css                   # 기본 스타일
-│
-├── .env                            # 환경 변수
-├── package.json                    # 의존성
-├── package-lock.json
-└── .gitignore
-```
-
-### 1-2. 핵심 파일: api.js
-
-```javascript
-// frontend/src/services/api.js (★ 가장 중요한 파일!)
-
-import axios from 'axios';
-
-// API 기본 URL
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
-
-// Axios 인스턴스 생성
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-// 요청 인터셉터: 토큰 자동 추가
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-// 응답 인터셉터: 에러 처리
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      // 토큰 만료 → 로그인 페이지로
-      localStorage.removeItem('token');
-      window.location.href = '/login';
-    }
-    return Promise.reject(error);
-  }
-);
-
-// Auth API
-export const authAPI = {
-  signup: (email, password, username) =>
-    api.post('/users/signup', { email, password, username }),
-  
-  login: (email, password) =>
-    api.post('/users/login', { email, password }),
-  
-  getProfile: (userId) =>
-    api.get(`/users/${userId}`),
-  
-  updateProfile: (userId, data) =>
-    api.put(`/users/${userId}`, data),
-};
-
-// Post API (게시글)
-export const postAPI = {
-  create: (userId, title, content) =>
-    api.post('/posts', { title, content }, { params: { userId } }),
-  
-  getAll: () =>
-    api.get('/posts'),
-  
-  getOne: (postId) =>
-    api.get(`/posts/${postId}`),
-  
-  update: (postId, userId, title, content) =>
-    api.put(`/posts/${postId}`, { title, content }, { params: { userId } }),
-  
-  delete: (postId, userId) =>
-    api.delete(`/posts/${postId}`, { params: { userId } }),
-};
-
-// Comment API (댓글)
-export const commentAPI = {
-  create: (postId, userId, content) =>
-    api.post('/comments', { content }, { params: { postId, userId } }),
-  
-  getByPost: (postId) =>
-    api.get(`/comments/post/${postId}`),
-  
-  delete: (commentId, userId) =>
-    api.delete(`/comments/${commentId}`, { params: { userId } }),
-};
-
-// Message API (쪽지)
-export const messageAPI = {
-  send: (senderId, recipientId, content) =>
-    api.post('/messages', { content }, { params: { senderId, recipientId } }),
-  
-  getReceived: (userId) =>
-    api.get(`/messages/received/${userId}`),
-  
-  delete: (messageId, userId) =>
-    api.delete(`/messages/${messageId}`, { params: { userId } }),
-};
-
-export default api;
-```
-
-**사용 예시**:
-
-```javascript
-// Main.jsx에서
-import { postAPI } from '../../services/api';
-
-useEffect(() => {
-  postAPI.getAll()
-    .then(response => setPosts(response.data))
-    .catch(error => console.error('API Error:', error));
-}, []);
-```
-
-### 1-3. 주요 컴포넌트: BoardPage
-
-```javascript
-// frontend/src/pages/Board/BoardPage.jsx
-
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import './BoardPage.css';
-
-const BoardPage = () => {
-  const navigate = useNavigate();
-  const samplePosts = Array(5).fill({
-    author: '익명',
-    date: '12/04',
-    title: '어울림 짱짱굿!',
-    content: '솔까 어울림 최고지 않남?',
-    category: '자유게시판',
-    likes: 100,
-    comments: 100
-  }).map((post, index) => ({ ...post, id: index + 1 }));
-
-  return (
-    <div className="main-container">
-      <header className="board-header">
-        <button onClick={() => navigate('/main')} className="back-button">
-          ←
-        </button>
-        <h1 className="board-title">자유게시판</h1>
-      </header>
-
-      <div className="posts-wrapper">
-        <div className="posts-list">
-          {samplePosts.map(post => (
-            <div 
-              key={post.id} 
-              className="post-card" 
-              onClick={() => navigate(`/post/${post.id}`)}
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="post-header">
-                <span className="post-category">{post.category}</span>
-              </div>
-              <div className="post-main">
-                <h3 className="post-title">{post.title}</h3>
-                <p className="post-content">{post.content}</p>
-              </div>
-              <div className="post-footer">
-                <div className="footer-left">
-                  <span className="post-author">{post.author}</span>
-                  <span className="post-date">{post.date}</span>
-                </div>
-                <div className="post-stats">
-                  <span className="likes">👍 {post.likes}</span>
-                  <span className="comments">💬 댓글</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* FAB 버튼 - 절대 위치 (posts-wrapper 기준) */}
-        <div className="fab-wrapper">
-          <Link to="/board/write" className="add-button-link">
-            <button className="add-button">+</button>
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default BoardPage;
-```
-
-### 1-4. 환경 변수
-
-```bash
-# frontend/.env
-
-# API URL
-REACT_APP_API_URL=http://localhost:8080/api
-
-# 프로덕션 배포 시
-# REACT_APP_API_URL=https://api.eoullim.com
-```
-
-### 1-5. 의존성
-
-```json
-{
-  "dependencies": {
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
-    "react-router-dom": "^6.0.0",
-    "axios": "^1.0.0"
-  },
-  "devDependencies": {
-    "react-scripts": "5.0.0"
-  }
-}
-```
+- **구조(요약)**:
+  - Frontend 소스: src
+  - 핵심 폴더: `components`, `pages`, `services`(API 클라이언트), `App.js`, `index.js`
+- **핵심 파일**:
+  - API 클라이언트: api.js
+- **주요 역할**:
+  - UI 렌더링, 라우팅, 사용자 입력, 토큰 보관(localStorage), Authorization 헤더 자동 추가
+  - API 호출 계약: `/api/*` 엔드포인트 호출 (응답은 `{ success, code, message, data }` 형태가 일반적)
+- **핵심 포인트**:
+  - 토큰 만료 처리: 응답 401 시 재로그인 로직 구현됨(인터셉터)
+  - production base URL: `http://54.180.226.197/api` 또는 `REACT_APP_API_URL`을 이용
 
 ---
 
-## 🖥️ 2. Backend Module (Spring Boot)
+## 🖥️ 2. Backend (NestJS) Module 상세
 
-### 2-1. 프로젝트 구조
+공통: NestJS 앱은 글로벌 prefix `/api`가 적용됨 (`src/main.ts`) 및 DTO/ValidationPipe 사용.
 
-```
-backend/
-├── src/
-│   ├── main/
-│   │   ├── java/com/eoullim/
-│   │   │   ├── controller/         # REST 컨트롤러
-│   │   │   │   ├── UserController.java
-│   │   │   │   ├── PostController.java
-│   │   │   │   ├── CommentController.java
-│   │   │   │   └── MessageController.java
-│   │   │   │
-│   │   │   ├── service/            # 비즈니스 로직
-│   │   │   │   ├── UserService.java
-│   │   │   │   ├── PostService.java
-│   │   │   │   ├── CommentService.java
-│   │   │   │   └── MessageService.java
-│   │   │   │
-│   │   │   ├── repository/         # 데이터 접근
-│   │   │   │   ├── UserRepository.java
-│   │   │   │   ├── PostRepository.java
-│   │   │   │   ├── CommentRepository.java
-│   │   │   │   └── MessageRepository.java
-│   │   │   │
-│   │   │   ├── domain/             # Entity
-│   │   │   │   ├── User.java
-│   │   │   │   ├── Post.java
-│   │   │   │   ├── Comment.java
-│   │   │   │   └── Message.java
-│   │   │   │
-│   │   │   ├── config/             # 설정
-│   │   │   │   ├── CorsConfig.java
-│   │   │   │   └── AppConfig.java
-│   │   │   │
-│   │   │   ├── exception/          # 예외 처리
-│   │   │   │   └── GlobalExceptionHandler.java
-│   │   │   │
-│   │   │   └── EoullimApplication.java  # 진입점
-│   │   │
-│   │   └── resources/
-│   │       ├── application.properties    # 설정
-│   │       ├── application-dev.properties
-│   │       ├── application-prod.properties
-│   │       └── data.sql                 # 초기 데이터
-│   │
-│   └── test/java/...                   # 테스트
-│
-├── pom.xml                          # Maven 설정
-└── target/                          # 빌드 결과
-```
+### Users 모듈
 
-### 2-2. 핵심 Entity: Post
+- **파일 목록**
+  - users.controller.ts  
+  - users.service.ts  
+  - user.dto.ts  
+  - user.entity.ts  
+  - users.module.ts
+- **핵심 엔드포인트**
+  - POST /api/users/signup — 회원가입 (`signup`)
+  - POST /api/users/login — 로그인 (`login`)
+  - GET /api/users — 전체 사용자 조회
+  - GET /api/users/:id — 사용자 조회
+  - GET /api/users/email/:email — 이메일 존재 확인
+  - PUT /api/users/:id — 사용자 수정
+  - DELETE /api/users/:id — 사용자 삭제
+- **DTO / Entity 요약**
+  - `UserRequestDTO` / `CreateUserDTO` / `LoginRequestDTO` — `class-validator`로 이메일/비밀번호/username 검증  
+    (파일: user.dto.ts)
+  - `User` 엔티티: id, email(uni), password, username, profileImage, bio, createdAt, updatedAt, relations(posts/comments/messages)  
+    (파일: user.entity.ts)
+- **주의사항**
+  - 현재 `password`는 엔티티에 평문 필드로 정의돼 있으므로 저장 전 해싱이 서비스 레이어에서 반드시 수행되어야 함.
 
-```java
-// backend/src/main/java/com/eoullim/domain/Post.java
+### Posts 모듈
 
-package com.eoullim.domain;
+- **파일 목록**
+  - posts.controller.ts  
+  - posts.service.ts  
+  - post.dto.ts  
+  - post.entity.ts  
+  - posts.module.ts
+- **핵심 엔드포인트**
+  - POST /api/posts — 게시글 생성
+  - GET /api/posts — 모든 게시글 조회
+  - GET /api/posts/pagination?page=&size= — 페이징 조회
+  - GET /api/posts/:id — 게시글 상세 조회
+  - GET /api/posts/user/:userId — 사용자별 게시글
+  - PUT /api/posts/:id — 게시글 수정
+  - DELETE /api/posts/:id?userId=X — 게시글 삭제
+  - POST /api/posts/:postId/comments — 게시글 하위 댓글 생성 (posts controller에서 연결)
+  - PUT /api/posts/:id/like?userId=X — 좋아요 토글
+- **DTO / Entity 요약**
+  - `PostRequestDTO`: `userId`, `title`, `content` 검증 (파일: post.dto.ts)
+  - `Post` 엔티티: id, userId, title, content, viewCount, likeCount, createdAt, updatedAt, comments relation  
+    (파일: post.entity.ts)
+- **성능 권장**:
+  - 리스트 조회는 pagination(또는 cursor) 사용, 제목 검색용 인덱스 존재함 (엔티티에 @Index 적음)
 
-import jakarta.persistence.*;
-import lombok.*;
-import java.time.LocalDateTime;
+### Comments 모듈
 
-@Entity
-@Table(name = "posts")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-public class Post {
-    
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
-    @Column(nullable = false)
-    private String title;
-    
-    @Column(nullable = false, columnDefinition = "TEXT")
-    private String content;
-    
-    @Column(nullable = false)
-    private Long userId;  // 작성자 ID
-    
-    @Column(name = "view_count", columnDefinition = "INT DEFAULT 0")
-    private Integer viewCount = 0;
-    
-    @Column(name = "like_count", columnDefinition = "INT DEFAULT 0")
-    private Integer likeCount = 0;
-    
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt = LocalDateTime.now();
-    
-    @Column
-    private LocalDateTime updatedAt = LocalDateTime.now();
-    
-    @PreUpdate
-    public void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
-}
-```
+- **파일 목록**
+  - comments.controller.ts  
+  - comments.service.ts  
+  - comment.dto.ts  
+  - comment.entity.ts  
+  - comments.module.ts
+- **핵심 엔드포인트**
+  - POST /api/comments — 댓글 생성 (body: { postId, userId, content })
+  - GET /api/comments/post/:postId — 게시글의 댓글 조회
+  - PUT /api/comments/:id?userId=X — 댓글 수정
+  - DELETE /api/comments/:id?userId=X — 댓글 삭제
+- **DTO / Entity 요약**
+  - `CommentDTO`: id, postId, userId, content, createdAt, updatedAt (파일: comment.dto.ts)
+  - `Comment` 엔티티: postId, userId 외래키, content, timestamps (파일: comment.entity.ts)
+- **호환성**:
+  - 프론트엔드에서는 `/comments` POST와 `/posts/:id/comments` 두 스타일을 모두 호출하는 케이스가 있으므로 둘 다 지원됨.
 
-### 2-3. 핵심 Service: PostService
+### Messages 모듈
 
-```java
-// backend/src/main/java/com/eoullim/service/PostService.java
-
-package com.eoullim.service;
-
-import com.eoullim.domain.Post;
-import com.eoullim.repository.PostRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
-
-@Service
-@RequiredArgsConstructor
-@Transactional
-public class PostService {
-    
-    private final PostRepository postRepository;
-    
-    // CREATE
-    public Post createPost(String title, String content, Long userId) {
-        Post post = new Post();
-        post.setTitle(title);
-        post.setContent(content);
-        post.setUserId(userId);
-        return postRepository.save(post);
-    }
-    
-    // READ (모두)
-    @Transactional(readOnly = true)
-    public List<Post> getAllPosts() {
-        return postRepository.findAll();
-    }
-    
-    // READ (하나)
-    @Transactional(readOnly = true)
-    public Post getPostById(Long id) {
-        return postRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Post not found"));
-    }
-    
-    // UPDATE
-    public Post updatePost(Long id, String title, String content, Long userId) {
-        Post post = getPostById(id);
-        
-        // 소유자 확인
-        if (!post.getUserId().equals(userId)) {
-            throw new RuntimeException("Unauthorized");
-        }
-        
-        post.setTitle(title);
-        post.setContent(content);
-        return postRepository.save(post);
-    }
-    
-    // DELETE
-    public void deletePost(Long id, Long userId) {
-        Post post = getPostById(id);
-        
-        // 소유자 확인
-        if (!post.getUserId().equals(userId)) {
-            throw new RuntimeException("Unauthorized");
-        }
-        
-        postRepository.deleteById(id);
-    }
-}
-```
-
-### 2-4. 핵심 Controller: PostController
-
-```java
-// backend/src/main/java/com/eoullim/controller/PostController.java
-
-package com.eoullim.controller;
-
-import com.eoullim.domain.Post;
-import com.eoullim.service.PostService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import java.util.List;
-
-@RestController
-@RequestMapping("/api/posts")
-@RequiredArgsConstructor
-@CrossOrigin(origins = "http://localhost:3000")
-public class PostController {
-    
-    private final PostService postService;
-    
-    // CREATE
-    @PostMapping
-    public ResponseEntity<Post> createPost(
-        @RequestBody Post post,
-        @RequestParam Long userId) {
-        
-        Post createdPost = postService.createPost(
-            post.getTitle(),
-            post.getContent(),
-            userId
-        );
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdPost);
-    }
-    
-    // READ (모두)
-    @GetMapping
-    public ResponseEntity<List<Post>> getAllPosts() {
-        List<Post> posts = postService.getAllPosts();
-        return ResponseEntity.ok(posts);
-    }
-    
-    // READ (하나)
-    @GetMapping("/{id}")
-    public ResponseEntity<Post> getPostById(@PathVariable Long id) {
-        Post post = postService.getPostById(id);
-        return ResponseEntity.ok(post);
-    }
-    
-    // UPDATE
-    @PutMapping("/{id}")
-    public ResponseEntity<Post> updatePost(
-        @PathVariable Long id,
-        @RequestBody Post post,
-        @RequestParam Long userId) {
-        
-        Post updatedPost = postService.updatePost(
-            id,
-            post.getTitle(),
-            post.getContent(),
-            userId
-        );
-        return ResponseEntity.ok(updatedPost);
-    }
-    
-    // DELETE
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletePost(
-        @PathVariable Long id,
-        @RequestParam Long userId) {
-        
-        postService.deletePost(id, userId);
-        return ResponseEntity.noContent().build();
-    }
-}
-```
-
-### 2-5. 설정 파일
-
-```properties
-# backend/src/main/resources/application.properties
-
-# Server
-server.port=8080
-server.servlet.context-path=/api
-
-# MySQL
-spring.datasource.url=jdbc:mysql://localhost:3306/eoullim
-spring.datasource.username=root
-spring.datasource.password=password123
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
-
-# JPA/Hibernate
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQL8Dialect
-spring.jpa.properties.hibernate.format_sql=true
-
-# Logging
-logging.level.root=INFO
-logging.level.com.eoullim=DEBUG
-```
-
-### 2-6. 의존성 (pom.xml)
-
-```xml
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-web</artifactId>
-    <version>3.5.6</version>
-</dependency>
-<dependency>
-    <groupId>org.springframework.boot</groupId>
-    <artifactId>spring-boot-starter-data-jpa</artifactId>
-    <version>3.5.6</version>
-</dependency>
-<dependency>
-    <groupId>mysql</groupId>
-    <artifactId>mysql-connector-java</artifactId>
-    <version>8.0.33</version>
-</dependency>
-<dependency>
-    <groupId>org.projectlombok</groupId>
-    <artifactId>lombok</artifactId>
-    <version>1.18.30</version>
-    <scope>provided</scope>
-</dependency>
-```
+- **파일 목록**
+  - messages.controller.ts  
+  - messages.service.ts  
+  - message.dto.ts  
+  - message.entity.ts  
+  - messages.module.ts
+- **핵심 엔드포인트**
+  - POST /api/messages?senderId=X&recipientId=Y — 메시지 전송 (body.content)
+  - GET /api/messages/received/:userId — 받은 쪽지 조회
+  - GET /api/messages/sent/:userId — 보낸 쪽지 조회
+  - DELETE /api/messages/:id?userId=X — 메시지 삭제
+- **DTO / Entity 요약**
+  - `MessageDTO`: id, senderId, senderName, recipientId, recipientName, content, createdAt (파일: message.dto.ts)
+  - `Message` 엔티티: sender_id, recipient_id, content, timestamps (파일: message.entity.ts)
 
 ---
 
-## 💾 3. Database Module (MySQL)
+## 💾 Database: 엔티티 / 스키마 요약 & 마이그레이션 권장
 
-### 3-1. 테이블 스키마
-
-```sql
--- users 테이블
-CREATE TABLE users (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL,
-    username VARCHAR(100) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_email (email)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- posts 테이블
-CREATE TABLE posts (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_id BIGINT NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    content LONGTEXT NOT NULL,
-    view_count INT DEFAULT 0,
-    like_count INT DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_user_id (user_id),
-    INDEX idx_created_at (created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- comments 테이블
-CREATE TABLE comments (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    post_id BIGINT NOT NULL,
-    user_id BIGINT NOT NULL,
-    content LONGTEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_post_id (post_id),
-    INDEX idx_user_id (user_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- messages 테이블
-CREATE TABLE messages (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    sender_id BIGINT NOT NULL,
-    recipient_id BIGINT NOT NULL,
-    content LONGTEXT NOT NULL,
-    is_read BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    deleted_at TIMESTAMP NULL,
-    FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_recipient_id (recipient_id),
-    INDEX idx_is_read (is_read)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-```
-
-### 3-2. ER 다이어그램
-
-```
-┌─────────────┐
-│   users     │
-├─────────────┤
-│ id (PK)     │
-│ email       │
-│ password    │
-│ username    │
-│ created_at  │
-│ updated_at  │
-└─────┬───────┘
-      │ 1:N
-      ├─────────────────┬──────────────┬─────────────────┐
-      │                 │              │                 │
-      ▼                 ▼              ▼                 ▼
-  posts          comments         messages         messages
-  (user_id)      (user_id)      (sender_id)    (recipient_id)
-  (user_id)      (post_id)
-      │
-      └─────────────────▼
-                   comments
-                  (post_id)
-```
-
-### 3-3. 데이터 관계
-
-```
-User 1 —— N Post
-User 1 —— N Comment
-User 1 —— N Message (sender)
-User 1 —— N Message (recipient)
-Post 1 —— N Comment
-```
+- **엔티티 요약(핵심 컬럼)**:
+  - `users`: id(PK), email(UNIQUE), password, username, profileImage, bio, createdAt, updatedAt  
+    (엔티티: user.entity.ts)
+  - `posts`: id(PK), user_id(FK), title, content, view_count, like_count, createdAt, updatedAt  
+    (엔티티: post.entity.ts)
+  - `comments`: id(PK), post_id(FK), user_id(FK), content, createdAt, updatedAt  
+    (엔티티: comment.entity.ts)
+  - `messages`: id(PK), sender_id(FK), recipient_id(FK), content, is_read, createdAt, updatedAt  
+    (엔티티: message.entity.ts)
+- **스키마 예시**: (MySQL 기준 — 필요한 인덱스는 엔티티에 선언되어 있음)
+  - 외래키: posts.user_id → users.id, comments.post_id → posts.id, comments.user_id → users.id, messages.sender_id/recipient_id → users.id
+  - 인덱스: 조회·검색·정렬 컬럼(작성시간, 유저ID, 제목 등)에 인덱스 권장
+- **마이그레이션 권장**
+  - production에서는 `synchronize=false` 설정 권장 (현재 `.env.production`에 설정됨)
+  - 권장 도구: TypeORM CLI 마이그레이션 또는 `typeorm`/`db-migrate` 사용
+  - 워크플로: schema 변경 → 마이그레이션 생성 → CI에서 마이그레이션 적용(롤백 전략 포함)
+- **데이터 보안**
+  - 민감 데이터(비밀번호)는 해시(Bcrypt 등) → 절대 평문 저장 금지
+  - 백업: RDS 스냅샷 주기적 설정 권장
 
 ---
 
-## 🐳 4. DevOps Module
+## 🐳 DevOps: Dockerfile / CI-CD 요약
 
-### 4-1. Docker (Dockerfile)
-
-```dockerfile
-# Dockerfile (Backend)
-
-FROM openjdk:17-jdk-slim
-
-WORKDIR /app
-
-# JAR 파일 복사
-COPY target/eoullim-backend-0.0.1-SNAPSHOT.jar app.jar
-
-# 실행
-ENTRYPOINT ["java", "-jar", "app.jar"]
-
-EXPOSE 8080
-```
-
-### 4-2. GitHub Actions (CI/CD)
-
-```yaml
-# .github/workflows/deploy.yml
-
-name: Deploy to AWS
-
-on:
-  push:
-    branches: [main]
-
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      
-      # Backend 빌드
-      - name: Build Backend
-        run: |
-          cd backend
-          mvn clean install
-      
-      # Frontend 빌드
-      - name: Build Frontend
-        run: |
-          cd frontend
-          npm install
-          npm run build
-      
-      # Docker 이미지 푸시
-      - name: Push to ECR
-        run: |
-          aws ecr get-login-password | docker login --username AWS --password-stdin ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com
-          docker build -t eoullim-backend:latest ./backend
-          docker tag eoullim-backend:latest ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/eoullim-backend:latest
-          docker push ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/eoullim-backend:latest
-      
-      # ECS 업데이트
-      - name: Update ECS
-        run: |
-          aws ecs update-service \
-            --cluster eoullim-cluster \
-            --service eoullim-backend-service \
-            --force-new-deployment
-```
+- **Dockerfile (Backend)**:
+  - 파일: Dockerfile  
+  - 주요 흐름: Node 18-alpine 기반 → 의존성 설치(`npm ci --only=production`) → 소스 복사 → `npm run build` → `node dist/main` 실행 → 포트 8081 노출
+- **CI/CD (GitHub Actions)**
+  - 파일: deploy.yml
+  - 요약:
+    - 브랜치: main/develop 푸시/PR 트리거
+    - 스텝: 체크아웃 → 백엔드(빌드/테스트) → 프론트엔드(설치/테스트/빌드) → 보안 스캔 → Docker 이미지 빌드 → 이미지 푸시 → (main) 배포 스크립트(예: SSH로 EC2에서 docker-compose 갱신) → 알림
+  - 주의사항:
+    - 시크릿: DockerHub/EC2/도메인/DB 크리덴셜은 GitHub Secrets로 관리
+    - RDS/Secrets: CI에 민감정보 하드코딩 금지
+- **권장 배포 패턴**
+  - 빌드 이미지를 레지스트리(ECR/DockerHub)에 푸시 → 대상 서버(EC2/ECS)에서 Pull & 재시작 또는 ECS 서비스 업데이트
+  - Health check, Rolling update 또는 Blue-Green 배포 고려
 
 ---
 
-## ✅ 체크리스트
+## 🔍 모듈별 코드 리뷰 체크리스트
 
-### 모듈 검토 항목
+- **Users**
+  - - **DTO 검증**: `class-validator`가 모든 입력에 적용되어 있는가
+  - - **비밀번호**: 저장 전 해싱(Bcrypt) 적용 여부
+  - - **예외 처리**: 중복 이메일/권한 오류 명확하게 처리되는가
+  - - **테스트**: 가입/로그인/프로필 수정 테스트 커버리지
 
-```
-Frontend Module:
-[ ] api.js 모든 엔드포인트 정의
-[ ] 모든 페이지 API 연동
-[ ] 에러 처리 일관성
-[ ] 토큰 자동 포함
+- **Posts**
+  - - **입력 검증**: `PostRequestDTO`로 userId/title/content 검증
+  - - **권한 검사**: 수정/삭제 시 작성자 확인 로직 존재
+  - - **페이징/인덱스**: 대량 조회 대비 pagination 구현 및 인덱스 확인
+  - - **N+1 문제**: Post 조회 시 relations 로딩 방식 검토
 
-Backend Module:
-[ ] 모든 Entity 정의
-[ ] 모든 Repository 상속
-[ ] 모든 Service 비즈니스 로직
-[ ] 모든 Controller CRUD
+- **Comments**
+  - - **계약 일관성**: 프론트에서 보내는 POST body/params 형식과 컨트롤러 수신 방식 일치
+  - - **권한 검사**: 수정/삭제 시 userId 검증
+  - - **성능**: 특정 포스트의 댓글 조회 성능(인덱스 확인)
 
-Database Module:
-[ ] 테이블 생성
-[ ] 외래키 설정
-[ ] 인덱스 생성
-[ ] 초기 데이터 로드
+- **Messages**
+  - - **입력 검증**: content 비어있음 방지
+  - - **권한/보안**: 수신자/발신자 확인 로직, 삭제 권한 확인
+  - - **비동기 처리**: 대량 발송 또는 알림 연동 시 큐 도입 고려
 
-DevOps Module:
-[ ] Dockerfile 작성
-[ ] GitHub Actions 설정
-[ ] 환경 변수 설정
-[ ] CI/CD 파이프라인 테스트
-```
+- **공통(Backend 전체)**
+  - - **환경 변수 관리**: `NODE_ENV`, DB 접속정보, JWT 시크릿이 시크릿 매니저에 저장되는가
+  - - **에러/로깅**: 일관된 에러 반환 형식 및 request-id 로깅
+  - - **보안 미들웨어**: Helmet, CORS(허용 도메인만), Rate-limit 적용 여부
+  - - **마이그레이션**: `synchronize=false`, 마이그레이션 기반 schema 관리
+  - - **테스트**: 단위/통합 테스트 존재 및 CI에서 실행
 
 ---
 
-**다음 문서**: [[Diagrams - 자동 생성된 다이어그램 모음](https://claude.ai/chat/diagrams.md)](./diagrams.md)
+## ✅ 빠른 권고 리스트 (우선 적용 항목)
+
+- 1) 비밀번호 해시 적용(UsersService) — 긴급  
+- 2) `.env.production` 같은 민감정보 Git에서 제거 → AWS Secrets Manager로 이전  
+- 3) CI: 배포 스크립트에 롤백/health-check 단계 추가  
+- 4) DB: 마이그레이션 스크립트 채택(TypeORM migration)  
+- 5) CORS: production 도메인만 허용
+
+---
