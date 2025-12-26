@@ -1,29 +1,37 @@
-<html>
-<body>
-<!--StartFragment--><html><head></head><body><h1>어울림 (Eoullim) - 프로젝트 위키</h1>
-<h2>📖 1. Overview - 프로젝트 개요 및 시작하기</h2>
-<p><strong>최종 업데이트</strong>: 2025-12-04<br>
-<strong>버전</strong>: MVP v1.0<br>
-<strong>상태</strong>: 배포 전 (STEP 16-20 준비 중)</p>
-<hr>
-<h2>🎯 프로젝트 개요</h2>
-<h3>1-1. 어울림이란?</h3>
-<p><strong>어울림</strong>은 한국 커뮤니티 플랫폼으로, 사용자들이 자유롭게 의견을 나누고 서로 도움을 주고받을 수 있는 공간입니다.</p>
-<pre><code>목표: 함께 나누어요 (함께 잘 어울려요)
-핵심: 사용자 친화적 커뮤니티 플랫폼
-기술: Full-Stack (React + Spring Boot + MySQL)
-배포: AWS 서버리스 아키텍처
-</code></pre>
-<h3>1-2. 주요 기능</h3>
-<pre><code>✅ 사용자 인증 (회원가입/로그인)
+# 어울림 (Eoullim) - 프로젝트 위키
+
+## 📖 1. Overview - 프로젝트 개요 및 시작하기
+
+**최종 업데이트**: 2025-12-27  
+**버전**: MVP v1.0  
+**상태**: 배포 완료
+
+---
+
+## 🎯 프로젝트 개요
+
+### 1-1. 어울림이란?
+**어울림**은 한국 커뮤니티 플랫폼으로, 사용자들이 자유롭게 의견을 나누고 서로 도움을 주고받을 수 있는 공간입니다.  
+프론트엔드는 기존 React 앱을 그대로 사용하고, 백엔드는 Spring → NestJS(TypeScript)로 리팩토링되어 운영되고 있습니다.
+
+목표: 함께 나누어요 (함께 잘 어울려요)  
+핵심: 사용자 친화적 커뮤니티 플랫폼  
+기술: Full-Stack (React + NestJS(TypeScript) + MySQL)  
+배포: EC2 (Docker) + RDS(MySQL), HTTP(포트 8081) 기반의 가벼운 운영
+
+### 1-2. 주요 기능
+```
+✅ 사용자 인증 (회원가입/로그인)
 ✅ 게시글 관리 (CRUD)
 ✅ 댓글 시스템 (CRUD)
 ✅ 쪽지 기능 (1:1 메시징)
 ✅ 사용자 프로필
 ✅ 반응형 UI (모바일 최적화)
-</code></pre>
-<h3>1-3. 프로젝트 상태</h3>
-<pre><code>현재: MVP (최소 기능 제품) 완성 ✅
+```
+
+### 1-3. 프로젝트 상태
+```
+현재: MVP (최소 기능 제품) 완성 ✅
 
 Frontend:
 ├─ React 18+ ✅
@@ -32,421 +40,346 @@ Frontend:
 └─ 반응형 디자인 ✅
 
 Backend:
-├─ Spring Boot 3.5.6 ✅
-├─ JPA/MySQL ✅
-├─ REST API ✅
-└─ 트랜잭션 관리 ✅
+├─ NestJS (TypeScript) ✅
+├─ TypeORM (엔티티 매핑) ✅
+├─ REST API (모듈별: Users, Posts, Comments, Messages) ✅
+└─ 운영 연결: RDS(MySQL) ✅
 
 Database:
-├─ MySQL 8.0 ✅
-├─ 테이블 설계 ✅
-└─ 초기 데이터 ✅
+├─ MySQL (RDS) 운영용 ✅
+├─ SQLite (테스트/개발 선택) 지원 ✅
+└─ 초기 데이터 로더 / 마이그레이션 고려 중
 
-다음: AWS 서버리스 배포 (STEP 16-20)
-</code></pre>
-<hr>
-<h2>🚀 빠른 시작 가이드</h2>
-<h3>2-1. 개발 환경 설정</h3>
-<h4>필수 요구사항</h4>
-<pre><code class="language-bash"># Node.js &amp; npm
-node --version  # v18.0.0 이상
-npm --version   # v9.0.0 이상
+다음: 운영 모니터링·자동화 보강 (로그/알람 / CI→EC2 배포 자동화)
+```
 
-# Java &amp; Maven
-java -version   # Java 17 이상
-mvn --version   # Maven 3.8.0 이상
+---
 
-# Database
-mysql --version # MySQL 8.0 이상
-</code></pre>
-<h4>설치 및 실행</h4>
-<p><strong>1️⃣ 저장소 클론</strong></p>
-<pre><code class="language-bash">git clone https://github.com/your-org/eoullim.git
+## 🚀 빠른 시작 가이드
+
+### 2-1. 개발 환경 설정
+
+필수 요구사항
+```bash
+# Node.js & npm
+node --version  # v18.x 권장
+npm --version   # v9.x 권장
+
+# Docker (로컬 통합 권장)
+docker --version
+docker-compose --version
+
+# Database (개발/운영 확인)
+mysql --version  # 운영: MySQL 8.0 권장
+```
+
+설치 및 실행
+
+1️⃣ 저장소 클론
+```bash
+git clone https://github.com/your-org/eoullim.git
 cd eoullim
-</code></pre>
-<p><strong>2️⃣ Backend 실행</strong></p>
-<pre><code class="language-bash">cd backend
+```
 
-# 1. 데이터베이스 설정
-# application.properties 수정:
-spring.datasource.url=jdbc:mysql://localhost:3306/eoullim
-spring.datasource.username=root
-spring.datasource.password=your_password
+2️⃣ Backend (NestJS) 실행 — 개발
+```bash
+cd backend-nestjs
+npm ci
+# 개발 모드 (핫 리로드)
+npm run start:dev
+# 브라우저에서 확인: http://localhost:8081/api
+```
 
-# 2. Maven 빌드
-mvn clean install
+2-1️⃣ Backend — 프로덕션 빌드/실행 (로컬 또는 EC2용)
+```bash
+cd backend-nestjs
+npm ci
+npm run build
+# 환경변수 사용 (예: .env.production)
+NODE_ENV=production PORT=8081 npm run start:prod
+# 또는 Docker 사용 (권장)
+docker build -t eoullim-backend:prod .
+docker run -d --name eoullim-backend --env-file .env.production -p 8081:8081 eoullim-backend:prod
+```
 
-# 3. Spring Boot 실행
-mvn spring-boot:run
-# 또는
-java -jar target/eoullim-backend-0.0.1-SNAPSHOT.jar
-
-# 결과: http://localhost:8081 에서 실행됨
-</code></pre>
-<p><strong>3️⃣ Frontend 실행</strong></p>
-<pre><code class="language-bash">cd frontend
-
-# 1. 의존성 설치
-npm install
-
-# 2. 개발 서버 실행
+3️⃣ Frontend (개발)
+```bash
+cd frontend
+npm ci
 npm start
+# 개발 서버: http://localhost:3001
+```
 
-# 결과: http://localhost:3001 에서 실행됨
-</code></pre>
-<p><strong>4️⃣ 확인</strong></p>
-<pre><code>Frontend: http://localhost:3001
+4️⃣ 전체 통합 (Docker Compose - 레포 루트)
+```bash
+# 레포 루트의 docker-compose.yml을 사용(프론트/백/DB 통합)
+docker-compose up --build
+```
+
+확인
+```
+Frontend: http://localhost:3001
 Backend:  http://localhost:8081/api
-Database: localhost:3306 (MySQL)
+Database: 로컬/컨테이너 MySQL 또는 RDS (설정에 따름)
+```
 
-✅ 모두 정상이면 로컬 개발 준비 완료!
-</code></pre>
-<h3>2-2. 프로젝트 구조</h3>
-<pre><code>eoullim/
+---
+
+## 2-2. 프로젝트 구조
+
+```
+eoullim/
 ├── frontend/                    # React 프론트엔드
 │   ├── public/
 │   ├── src/
 │   │   ├── components/          # 재사용 가능한 컴포넌트
-│   │   │   ├── Auth/           # 인증 관련
-│   │   │   └── Common/         # 공통 컴포넌트
-│   │   ├── pages/              # 페이지 컴포넌트
-│   │   │   ├── Main/           # 메인/공지사항
-│   │   │   ├── Board/          # 게시판
-│   │   │   ├── Post/           # 게시글 상세
-│   │   │   ├── Message/        # 쪽지
-│   │   │   └── Profile/        # 프로필
-│   │   ├── services/           # API 서비스
-│   │   │   └── api.js          # REST API 호출
-│   │   ├── App.js              # 라우팅 설정
-│   │   └── App.css             # 전역 스타일
+│   │   ├── pages/
+│   │   └── services/            # API 클라이언트
+│   │       └── api.js
 │   ├── package.json
-│   └── .env                    # 환경 변수
+│   └── .env
 │
-├── backend/                     # Spring Boot 백엔드
+├── backend-nestjs/              # NestJS 백엔드 (리팩토링된 핵심)
 │   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/eoullim/
-│   │   │   │   ├── domain/     # Entity 클래스
-│   │   │   │   ├── repository/ # JPA Repository
-│   │   │   │   ├── service/    # 비즈니스 로직
-│   │   │   │   ├── controller/ # REST Controller
-│   │   │   │   └── EoullimApplication.java
-│   │   │   └── resources/
-│   │   │       ├── application.properties
-│   │   │       └── data.sql    # 초기 데이터
-│   │   └── test/              # 테스트
-│   ├── pom.xml                # Maven 설정
-│   └── target/                # 빌드 결과
+│   │   ├── app.module.ts
+│   │   ├── main.ts              # 진입점 (global prefix: /api, CORS 설정)
+│   │   ├── users/
+│   │   ├── posts/
+│   │   ├── comments/
+│   │   └── messages/
+│   ├── .env.production
+│   ├── Dockerfile
+│   └── package.json
 │
-├── docs/                        # 문서
-│   ├── architecture.md         # 아키텍처
-│   ├── api.md                  # API 명세
-│   ├── deployment.md           # 배포 가이드
-│   └── troubleshooting.md      # 문제 해결
-│
-└── README.md                   # 프로젝트 소개
-</code></pre>
-<hr>
-<h2>📚 주요 문서 링크</h2>
-<pre><code>📖 Architecture (시스템 아키텍처)
+├── docker-compose.yml           # 로컬 통합 서비스(옵션)
+├── .github/workflows/           # CI/CD (검토 필요 — EC2 배포 자동화 권장)
+└── README.md
+```
+
+---
+
+## 📚 주요 문서 링크
+```
+📖 Architecture (시스템 아키텍처)
    → 시스템 전체 구조, 데이터 흐름, 디자인 패턴
 
 📖 Modules (주요 모듈)
-   → Frontend, Backend, Database 각 모듈별 상세 설명
+   → Frontend, Backend(NestJS), Database 각 모듈별 상세 설명
 
 📖 API Reference (API 문서)
-   → REST API 엔드포인트, 요청/응답 형식
-
-📖 Database (데이터베이스)
-   → MySQL 스키마, 테이블 설계, 관계도
+   → REST API 엔드포인트, 요청/응답 형식 (프론트와 일치하도록 구현)
 
 📖 Deployment (배포)
-   → AWS 서버리스 배포 가이드 (STEP 16-20)
+   → EC2 + RDS(HTTP) 배포 가이드, Docker run / systemd 예시
 
 📖 Contributing (기여 가이드)
    → Git 워크플로우, 코드 스타일, PR 프로세스
-</code></pre>
-<hr>
-<h2>🔑 핵심 개념</h2>
-<h3>3-1. 기술 스택</h3>
+```
 
-레이어 | 기술 | 버전
+---
+
+## 🔑 핵심 개념
+
+### 3-1. 기술 스택
+
+레이어 | 기술 | 비고
 -- | -- | --
-Frontend | React | 18.0+
-  | React Router | 6.0+
-  | Axios | 1.0+
-Backend | Spring Boot | 3.5.6
-  | Spring Data JPA | -
-  | Maven | 3.8.0+
-Database | MySQL | 8.0
-Deployment | AWS (Serverless) | -
-  | CloudFront | CDN
-  | ECS Fargate | Container
-  | RDS | Managed DB
+Frontend | React | 18+
+ | React Router | 6+
+ | Axios | 1.x
+Backend | NestJS | 11.x (TypeScript)
+ | TypeORM | 0.3.x
+ | class-validator / class-transformer | DTO 검증
+Database | MySQL (RDS) | 운영
+ | SQLite | 테스트(선택)
+Deployment | EC2 (Docker) | HTTP, 가벼운 운영
+ | RDS (MySQL) | Managed DB
 DevOps | GitHub Actions | CI/CD
-  | Docker | Container
+ | Docker / Docker Compose | 로컬 통합
 
+### 3-2. 주요 설계 원칙
+```
+1️⃣ RESTful API 설계
+   - HTTP Method와 상태코드를 적절히 사용
+   - 경로: /api/users, /api/posts 등
 
-<h3>3-2. 주요 설계 원칙</h3>
-<pre><code>1️⃣ RESTful API 설계
-   ✅ HTTP Method 올바른 사용 (GET, POST, PUT, DELETE)
-   ✅ 상태 코드 정확한 반환 (200, 201, 400, 404, 500)
-   ✅ URI 설계 (명사 기반, /api/users, /api/posts 등)
-
-2️⃣ Spring Boot Best Practice
-   ✅ Dependency Injection (DI)
-   ✅ 계층 구조 (Controller → Service → Repository)
-   ✅ 트랜잭션 관리 (@Transactional)
-   ✅ 글로벌 예외 처리 (@RestControllerAdvice)
+2️⃣ NestJS Best Practice
+   - 모듈 단위 분리 (Users, Posts, Comments, Messages)
+   - DTO + ValidationPipe 사용
+   - 서비스 계층(비즈니스 로직) 분리
 
 3️⃣ React Best Practice
-   ✅ 함수형 컴포넌트 (클래스 컴포넌트 제외)
-   ✅ Hooks 활용 (useState, useEffect, useContext)
-   ✅ 컴포넌트 재사용성
-   ✅ 상태 관리 (localStorage, Context API)
+   - 함수형 컴포넌트 + Hooks
+   - API 호출은 `frontend/src/services/api.js` 중앙화
+   - 최소 권한(토큰) 저장 방식 검토
 
-4️⃣ 데이터베이스 설계
-   ✅ JPA Entity 매핑
-   ✅ 외래키 관계 설정
-   ✅ 인덱싱 최적화
-   ✅ 트랜잭션 일관성 (ACID)
-</code></pre>
-<hr>
-<h2>🧪 테스트</h2>
-<h3>4-1. Frontend 테스트</h3>
-<pre><code class="language-bash">cd frontend
+4️⃣ DB 설계
+   - 엔티티(Users, Posts, Comments, Messages) 매핑
+   - 운영에서는 `synchronize=false`, 마이그레이션 사용 권장
+```
 
-# 로컬 개발 서버에서 수동 테스트
+---
+
+## 🧪 테스트
+
+### 4-1. Frontend 테스트
+```bash
+cd frontend
+npm ci
 npm start
+# 주요 체크
+# ✅ 로그인/회원가입
+# ✅ 게시글 CRUD
+# ✅ 댓글 CRUD
+# ✅ 쪽지 송수신
+# ✅ 반응형 레이아웃
+```
 
-# 주요 테스트 항목:
-✅ 로그인/회원가입 기능
-✅ 게시글 CRUD 동작
-✅ 댓글 CRUD 동작
-✅ 쪽지 기능
-✅ 반응형 디자인 (모바일 375px, 태블릿 768px, 데스크톱)
-✅ 새로고침 후 데이터 유지
-</code></pre>
-<h3>4-2. Backend 테스트</h3>
-<pre><code class="language-bash">cd backend
+### 4-2. Backend 테스트 (NestJS)
+```bash
+cd backend-nestjs
+npm ci
 
-### **1. 브라우저 개발자 도구 Console 테스트**
+# 유닛/통합 테스트 (jest)
+npm test
+
+# 개발 모드에서 수동 API 호출
+npm run start:dev
+# 또는 프로덕션 빌드
+npm run build
+NODE_ENV=production PORT=8081 npm run start:prod
+```
+
+브라우저 콘솔/Fetch 예시
 ```javascript
-// 로그인 API 테스트
+// 로그인 테스트
 fetch('http://localhost:8081/api/users/login', {
-  method: 'POST', 
+  method: 'POST',
   headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({email: 'user1@example.com', password: 'user123'})
-}).then(r => r.json()).then(console.log).catch(console.error)
+}).then(r => r.json()).then(console.log).catch(console.error);
 
-// 게시글 목록 조회 테스트
-fetch('http://localhost:8081/api/posts')
-  .then(r => r.json())
-  .then(console.log)
-  .catch(console.error)
+// 게시글 조회
+fetch('http://localhost:8081/api/posts').then(r => r.json()).then(console.log);
 ```
 
-### **2. 프론트엔드 통합 테스트**
-- React 앱을 통한 실제 사용자 시나리오 테스트
-- 로그인 → 게시글 작성 → 댓글 작성 → 좋아요 등
-- 브라우저 Network 탭에서 API 요청/응답 모니터링
+---
 
-### **3. VS Code 백엔드 콘솔 로그 모니터링**
-```java
-System.out.println("📋 게시글 목록 요청 처리 시작");
-System.out.println("✅ 게시글 목록 응답 완료: " + posts.size() + "개");
-System.out.println("❌ 게시글 목록 조회 실패: " + e.getMessage());
+## 🐛 자주 묻는 질문 (FAQ)
+
+### Q1: 로컬에서 Backend가 시작되지 않아요
+A:
+```bash
+# 1. Node / npm 설치 확인
+node -v
+npm -v
+
+# 2. 의존성 설치
+cd backend-nestjs
+npm ci
+
+# 3. .env 또는 .env.production 설정 확인
+# DATABASE_HOST, DATABASE_USER, DATABASE_PASSWORD, DATABASE_NAME 확인
+
+# 4. 개발 모드 실행
+npm run start:dev
 ```
 
-### **4. H2 데이터베이스 Console 직접 접근**
-- URL: `http://localhost:8081/h2-console`
-- JDBC URL: `jdbc:h2:mem:eoullim`
-- SQL 쿼리로 데이터 직접 확인:
-```sql
-SELECT * FROM USERS;
-SELECT * FROM POSTS;
-SELECT * FROM COMMENTS;
+### Q2: Frontend에서 API 호출이 안 돼요
+A:
+```javascript
+// frontend/src/services/api.js 확인
+// API_BASE_URL이 올바른지 (.env 또는 process.env) 확인
+// 로컬: http://localhost:8081/api
+// 프로덕션: http://54.180.226.197/api (또는 EC2 퍼블릭IP:8081/api)
 ```
 
-### **5. Spring Boot 로깅 시스템**
-- 애플리케이션 시작 로그 확인
-- API 요청/응답 로그 모니터링
-- 에러 로그 추적
+### Q3: 게시글 작성 후 목록에 안 보여요
+A: 순서대로 점검
+1. 백엔드 API 응답 성공 여부(Postman 또는 curl)
+2. DB(MySQL/RDS)에 데이터가 생성되었는지 확인
+3. 프론트 api.js의 엔드포인트 일치 확인
+4. 브라우저 개발자도구 Network / Console에서 에러 확인
 
-### **6. 실제 기능별 End-to-End 테스트**
-- ✅ 회원가입/로그인 기능
-- ✅ 게시글 CRUD
-- ✅ 댓글 CRUD  
-- ✅ 좋아요 기능
-- ✅ 쪽지 기능
+### Q4: CORS / 토큰 문제
+A:
+- CORS: main.ts의 `enableCors` origin 리스트에 프론트 도메인(API 호출 출처)을 추가하세요.  
+- 인증: 현재 프론트는 `localStorage` 토큰 사용. 운영 환경에서는 HttpOnly cookie 또는 JWT+refresh 전략을 권장합니다.
 
-## 📝 **문서화 내용**
+---
 
-```markdown
-## Backend 테스트 방법
+## 📞 커뮤니케이션
 
-### 1. 개발자 도구 Console 테스트
-- 브라우저 F12 → Console에서 fetch API 직접 호출
-- 각 API 엔드포인트별 요청/응답 확인
-
-### 2. 프론트엔드 통합 테스트  
-- React 앱을 통한 실제 사용자 플로우 테스트
-- Network 탭에서 API 통신 모니터링
-
-### 3. H2 Database Console
-- URL: http://localhost:8081/h2-console
-- 실시간 데이터베이스 상태 확인
-
-### 4. Spring Boot 로깅
-- VS Code 터미널에서 실시간 API 로그 모니터링
-- 요청 처리 과정 및 에러 추적
+### 문제 발생 시
 ```
-</code></pre>
-<hr>
-<h2>🐛 자주 묻는 질문 (FAQ)</h2>
-<h3>Q1: 로컬에서 Backend 시작이 안 돼요</h3>
-<p><strong>A:</strong></p>
-<pre><code class="language-bash"># 1. MySQL이 실행 중인지 확인
-mysql -u root -p
-# 또는 MySQL Workbench에서 확인
+1. GitHub Issues에 보고
+   - 제목: [BUG] 또는 [FEATURE]
+   - 상세: 재현 단계, 기대 동작, 실제 동작
 
-# 2. 데이터베이스 생성 확인
-SHOW DATABASES;
-# eoullim 데이터베이스가 있는지 확인
+2. 팀 채널
+   - Slack / Discord #eoullim-dev, #eoullim-bugs
 
-# 3. application.properties 설정 확인
-spring.datasource.url=jdbc:mysql://localhost:3306/eoullim
-spring.datasource.username=root
-spring.datasource.password=your_password
+3. Pull Request
+   - 변경사항은 PR로 제출, 리뷰 후 병합
+```
 
-# 4. Maven 재빌드
-mvn clean install
-
-# 5. 포트 충돌 확인
-# 8081 포트가 이미 사용 중이면 변경:
-server.port=8081  # application.properties에 추가
-</code></pre>
-<h3>Q2: Frontend에서 Backend API 호출이 안 돼요</h3>
-<p><strong>A:</strong></p>
-<pre><code class="language-javascript">// frontend/src/services/api.js 확인
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8081/api';
-
-// .env 파일 설정
-REACT_APP_API_URL=http://localhost:8081/api
-
-// CORS 설정 (Backend - application.properties)
-server.servlet.context-path=/api
-</code></pre>
-<h3>Q3: 게시글 작성 후 목록에 안 보여요</h3>
-<p><strong>A:</strong></p>
-<pre><code>1. Backend API가 정상 작동하는지 Postman으로 테스트
-2. MySQL에 데이터가 실제로 저장되는지 확인
-3. Frontend의 api.js에서 엔드포인트 URL 정확한지 확인
-4. 브라우저 개발자 도구 (F12) → Network에서 API 요청 확인
-5. Console 탭에서 에러 메시지 확인
-</code></pre>
-<h3>Q4: 반응형 디자인이 안 맞아요</h3>
-<p><strong>A:</strong></p>
-<pre><code class="language-bash"># 모바일 시뮬레이션
-1. 브라우저 개발자 도구 (F12) 열기
-2. Ctrl+Shift+M (또는 Cmd+Shift+M) → 반응형 뷰
-3. 375px (모바일), 768px (태블릿), 1024px (데스크톱) 테스트
-
-# CSS 미디어 쿼리 확인
-@media (max-width: 430px) { ... }
-@media (min-width: 768px) { ... }
-</code></pre>
-<hr>
-<h2>📞 커뮤니케이션</h2>
-<h3>5-1. 문제 발생 시</h3>
-<pre><code>1. GitHub Issues에 보고
-   - 제목: [BUG] 또는 [FEATURE] 접두사 사용
-   - 상세: 재현 단계, 예상 동작, 실제 동작
-
-2. Slack/Discord에서 실시간 논의
-   - #eoullim-dev: 개발 관련 논의
-   - #eoullim-bugs: 버그 보고
-
-3. Pull Request 리뷰
-   - 코드 변경 제출 시 PR 생성
-   - 협업자 리뷰 후 병합
-</code></pre>
-<h3>5-2. 역할 분담</h3>
-<pre><code>Frontend Developer:
-- React 컴포넌트 개발
-- UI/UX 개선
-- 반응형 디자인
+### 역할 분담(권장)
+```
+Frontend Developer:
+- React 컴포넌트, API 연동, UI/UX 개선
 
 Backend Developer:
-- Spring Boot API 개발
-- 데이터베이스 설계
-- 트랜잭션 관리
+- NestJS 서비스/모듈 개발, DB 마이그레이션, 예외처리
 
-DevOps Engineer:
-- AWS 배포 (STEP 16-20)
-- CI/CD 파이프라인
-- 모니터링 및 로깅
-</code></pre>
-<hr>
-<h2>📅 프로젝트 일정</h2>
-<pre><code>Week 1-2: Backend 개발 (STEP 1-12) ✅ 완료
-Week 3: Frontend 연결 + 통합 (STEP 13-15) ✅ 완료
-Week 4: AWS 배포 (STEP 16-20) 🔄 진행 중
+DevOps:
+- EC2 + Docker 배포, RDS 구성, CI/CD 자동화
+```
 
-다음: MSA 리팩토링 (3-4주)
-</code></pre>
-<hr>
-<h2>📝 체크리스트</h2>
-<h3>MVP 완성 확인</h3>
-<pre><code>[ ] Frontend
-  [ ] 모든 페이지 UI/UX 개선
-  [ ] 모든 CRUD 기능 동작
-  [ ] 반응형 디자인 확인
-  [ ] 새로고침 후 데이터 유지
+---
 
+## 📅 프로젝트 일정 (요약)
+```
+Week 1-2: Backend 리팩토링 → NestJS 전환 ✅
+Week 3: Frontend 연동 및 통합 테스트 ✅
+Week 4: EC2 + RDS 배포 (HTTP) ✅ (가동 중)
+다음: 모니터링/자동화 및 마이그레이션 안정화
+```
+
+---
+
+## 📝 체크리스트 (MVP 검증)
+```
+[ ] Frontend
+  [ ] 모든 페이지 API 연동 확인
+  [ ] 반응형 UI 검사
 [ ] Backend
-  [ ] 모든 API 엔드포인트 구현
-  [ ] Postman에서 모든 API 테스트
-  [ ] 에러 처리 및 예외 관리
-  [ ] 데이터 검증
-
+  [ ] 모든 엔드포인트 동작 (Users/Posts/Comments/Messages)
+  [ ] 테스트 통과 (unit/e2e)
+  [ ] DB 마이그레이션 전략 확보
 [ ] Database
-  [ ] MySQL 테이블 생성
-  [ ] 초기 데이터 로드
-  [ ] 인덱싱 최적화
-  [ ] 백업 설정
+  [ ] RDS 접속 및 백업 설정
+[ ] 배포
+  [ ] Docker 이미지/EC2 실행 확인
+  [ ] CI 자동화(배포 스크립트) 점검
+```
 
-[ ] 배포 준비
-  [ ] Docker 이미지 생성
-  [ ] GitHub Actions CI/CD 설정
-  [ ] AWS 계정 생성
-  [ ] 배포 전 최종 테스트
-</code></pre>
-<hr>
-<h2>🎓 학습 자료</h2>
-<h3>주요 기술 문서</h3>
-<pre><code>React:
-https://react.dev/learn
+---
 
-Spring Boot:
-https://spring.io/guides/gs/building-web/
+## 🎓 학습 자료
+```
+React: https://react.dev/learn
+NestJS: https://docs.nestjs.com/
+TypeORM: https://typeorm.io/
+MySQL: https://dev.mysql.com/doc/
+AWS EC2/RDS: https://aws.amazon.com/getting-started/
+```
 
-MySQL:
-https://dev.mysql.com/doc/
+---
 
-AWS:
-https://aws.amazon.com/ko/getting-started/
-</code></pre>
-<hr>
-<h2>📞 지원</h2>
-<pre><code>질문이나 문제가 있으면:
+## 📞 지원
+질문이나 문제가 있으면:
+1. 프로젝트 문서(Architecture / Modules / API) 먼저 확인  
+2. GitHub Issues에 상세 재현 정보 등록  
+3. 팀 채널에서 빠른 문의 또는 PR로 변경 제출
 
-1. 이 위키의 다른 문서 확인
-2. GitHub Issues에서 기존 이슈 검색
-3. 팀 Slack 채널에서 질문
-4. 코드 리뷰 요청 (PR)
-</code></pre>
-<hr>
-<p><strong>다음 문서</strong>: <a href="https://claude.ai/chat/architecture.md">Architecture - 시스템 아키텍처 설명</a></p></body></html><!--EndFragment-->
-</body>
-</html># 어울림 (Eoullim) - 프로젝트 위키
+---
