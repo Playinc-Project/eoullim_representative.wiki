@@ -37,7 +37,7 @@ ElastiCache Redis (optional: cache / session)
 
 ---
 
-## ⚙️ 런타임 옵션 (권장)
+## ⚙️ 런타임 옵션 (본 프로젝트는 A 선택)
 
 - Option A — EC2 + Docker Compose
   - 장점: 간단한 설정, SSH 기반 수동 배포에 친숙
