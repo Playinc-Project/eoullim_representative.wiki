@@ -253,7 +253,7 @@ User (PostDetailPage)
    - Docker image build (backend-nestjs)
    - docker push to registry (ECR / DockerHub)
 
-3) 대상 서버(EC2)에서 배포 방식 (예시)
+3) 대상 서버(EC2)에서 배포 방식 (본 프로젝트는 A 활용)
    - Option A (pull + docker-compose):
      - SSH -> git pull or docker-compose pull
      - docker-compose up -d
