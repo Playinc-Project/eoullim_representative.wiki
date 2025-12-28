@@ -203,7 +203,7 @@
 
 ## 🚢 배포 아키텍처 개요 (EC2 + RDS, Docker)
 
-### 권장 구성 (간단 요약)
+### 구성 (간단 요약)
 - EC2 인스턴스(또는 Auto Scaling Group)에서 Docker 컨테이너 실행 (또는 ECS)
   - 컨테이너: backend-nestjs (Node 18), 빌드된 `dist/main.js`
   - 앞단: NGINX reverse proxy (TLS 종료, 정적 제공, HTTP → HTTPS 리다이렉션)
@@ -212,7 +212,7 @@
 - 로깅/모니터링: CloudWatch / Prometheus + Grafana
 - 시크릿: AWS Secrets Manager / SSM
 
-### 배포 예시 다이어그램
+### 배포 다이어그램
 
 ```
 Internet
